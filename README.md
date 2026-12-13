@@ -10,9 +10,9 @@ Hecho con [Next.js](https://nextjs.org) 16 y [Supabase](https://supabase.com) (b
 - **Crear cuenta e ingresar** (`/registro`, `/ingresar`): con correo y contraseña. Se pide nombre, teléfono y previsión.
 - **Clínicas** (`/clinicas`, `/clinicas/[slug]`): clínicas activas y sus médicos por especialidad.
 - **Profesionales** (`/profesionales`): lista con filtros por especialidad y clínica.
-- **Horas de un profesional** (`/profesionales/[id]`): solo muestra las horas libres, agrupadas por día (hora de Chile).
+- **Horas de un profesional** (`/profesionales/[id]`): calendario semanal con las horas libres (hora de Chile).
 - **Confirmar reserva** (`/reservar/[id]`): pide previsión y motivo; requiere haber ingresado.
-- **Mis horas** (`/mis-horas`): próximas reservas (con botón Cancelar) y anteriores.
+- **Mis horas** (`/mis-horas`): próximas reservas (con botón Cancelar, enlace a Google Calendar y archivo .ics) y anteriores.
 - **Panel** (`/panel`): gestión según el rol de la cuenta:
   - *Administración de la plataforma*: crear clínicas, asignar su administrador por correo, ocultarlas o publicarlas.
   - *Clínica* (`/panel/clinica/[id]`): datos de la clínica, administradores, médicos y especialidades.

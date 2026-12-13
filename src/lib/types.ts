@@ -16,7 +16,7 @@ export type Professional = {
   full_name: string;
   bio: string | null;
   specialty: Pick<Specialty, "name"> | null;
-  clinic: Pick<Clinic, "name" | "slug"> | null;
+  clinic: (Pick<Clinic, "name" | "slug"> & Partial<Pick<Clinic, "address" | "commune">>) | null;
 };
 
 /** Columnas para leer un profesional con su especialidad y clínica. */

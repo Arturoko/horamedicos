@@ -4,6 +4,8 @@ import { notFound, redirect } from "next/navigation";
 import { getRoles } from "@/lib/roles";
 import { createClient } from "@/lib/supabase/server";
 import { dayKey, formatDay, formatTime } from "@/lib/format";
+import { addDays, googleCalendarUrl, groupByDay, isDayKey, todayKey, weekStart } from "@/lib/calendar";
+import { WeekGrid, WeekNav } from "@/components/week-calendar";
 import { Button, Card, Field, inputClass } from "@/components/ui";
 import { Flash, NoAccess, SectionTitle, dangerLink, smallButton } from "@/components/panel";
 import { createSlots, deleteFreeSlotsDay, deleteSlot, staffCancel, updateMyBio } from "../../actions";
@@ -28,7 +30,7 @@ export default function AgendaPage({ params, searchParams }: PageProps<"/panel/a
       </Link>
       <Suspense fallback={<p className="text-slate-500">Cargando…</p>}>
         <Flash searchParams={searchParams} />
-        <Agenda params={params} />
+        <Agenda params={params} searchParams={searchParams} />
       </Suspense>
     </div>
   );
@@ -52,20 +54,21 @@ function chileToday(offsetDays = 0) {
   return dayKey(d.toISOString());
 }
 
-function nextDays(n: number) {
-  const now = Date.now();
-  return { from: new Date(now), until: new Date(now + n * 86_400_000) };
-}
-
-async function Agenda({ params }: { params: Promise<{ id: string }> }) {
-  const { id } = await params;
+async function Agenda({
+  params,
+  searchParams,
+}: {
+  params: Promise<{ id: string }>;
+  searchParams: Promise<Record<string, string | string[] | undefined>>;
+}) {
+  const [{ id }, sp] = await Promise.all([params, searchParams]);
   const roles = await getRoles({ claim: true });
   if (!roles) redirect(`/ingresar?next=/panel/agenda/${id}`);
 
   const supabase = await createClient();
   const { data: pro } = await supabase
     .from("professionals")
-    .select("id, full_name, bio, clinic_id, specialty:specialties(name), clinic:clinics(name)")
+    .select("id, full_name, bio, clinic_id, specialty:specialties(name), clinic:clinics(name, address, commune)")
     .eq("id", id)
     .maybeSingle<{
       id: string;
@@ -73,7 +76,7 @@ async function Agenda({ params }: { params: Promise<{ id: string }> }) {
       bio: string | null;
       clinic_id: string;
       specialty: { name: string } | null;
-      clinic: { name: string } | null;
+      clinic: { name: string; address: string | null; commune: string | null } | null;
     }>();
   if (!pro) {
     if (!roles.platform_admin && !roles.clinics.length && roles.professional?.id !== id) return <NoAccess />;
@@ -83,24 +86,54 @@ async function Agenda({ params }: { params: Promise<{ id: string }> }) {
   const canManage = isSelf || roles.platform_admin || roles.clinics.some((c) => c.id === pro.clinic_id);
   if (!canManage) return <NoAccess />;
 
-  const { from, until } = nextDays(31);
-  const { data: slots } = await supabase
+  const today = todayKey();
+  const start = weekStart(isDayKey(sp.semana) ? sp.semana : today);
+  // Margen de un día a cada lado por la zona horaria; luego se filtra por día de Chile.
+  const from = `${addDays(start, -1)}T00:00:00Z`;
+  const until = `${addDays(start, 8)}T00:00:00Z`;
+  const { data: rawSlots } = await supabase
     .from("slots")
     .select(
       "id, starts_at, ends_at, appointments(id, status, prevision, notes, patient:profiles(full_name, phone, rut))",
     )
     .eq("professional_id", id)
-    .gte("starts_at", from.toISOString())
-    .lt("starts_at", until.toISOString())
+    .gte("starts_at", from)
+    .lt("starts_at", until)
     .order("starts_at")
     .returns<SlotRow[]>();
 
-  const days = new Map<string, SlotRow[]>();
-  for (const s of slots ?? []) {
-    const k = dayKey(s.starts_at);
-    days.set(k, [...(days.get(k) ?? []), s]);
+  const slots = (rawSlots ?? []).filter((s) => weekStart(dayKey(s.starts_at)) === start);
+  const days = groupByDay(slots);
+  const confirmed = (s: SlotRow) => s.appointments.find((a) => a.status === "confirmed");
+  const booked = slots.filter(confirmed).length;
+  const now = new Date().toISOString();
+  const where = pro.clinic ? [pro.clinic.name, pro.clinic.address, pro.clinic.commune].filter(Boolean).join(", ") : undefined;
+
+  const cells = new Map<string, React.ReactNode[]>();
+  for (const [day, list] of days) {
+    cells.set(
+      day,
+      list.map((s) => {
+        const appt = confirmed(s);
+        const past = s.starts_at < now;
+        return (
+          <a
+            key={s.id}
+            href={`#hora-${s.id}`}
+            title={appt ? appt.patient?.full_name ?? "Reservada" : "Libre"}
+            className={`rounded-md px-1.5 py-1 text-xs leading-tight ${
+              appt
+                ? "bg-teal-600 text-white hover:bg-teal-700"
+                : "border border-emerald-300 bg-emerald-50 text-emerald-800 hover:bg-emerald-100"
+            } ${past ? "opacity-50" : ""}`}
+          >
+            <span className="font-semibold tabular-nums">{formatTime(s.starts_at)}</span>
+            <span className="block truncate">{appt ? appt.patient?.full_name ?? "Reservada" : "Libre"}</span>
+          </a>
+        );
+      }),
+    );
   }
-  const booked = (slots ?? []).filter((s) => s.appointments.some((a) => a.status === "confirmed")).length;
 
   return (
     <>
@@ -112,14 +145,26 @@ async function Agenda({ params }: { params: Promise<{ id: string }> }) {
       </div>
 
       <Card>
-        <SectionTitle>Próximos 30 días</SectionTitle>
-        <p className="mt-1 text-sm text-slate-500">
-          {slots?.length ?? 0} horas publicadas, {booked} reservadas.
-        </p>
-        {!days.size && <p className="mt-3 text-sm text-slate-500">No hay horas publicadas. Créalas abajo.</p>}
-        <div className="mt-4 space-y-5">
+        <SectionTitle>Calendario</SectionTitle>
+        <div className="mt-3 space-y-3">
+          <WeekNav start={start} basePath={`/panel/agenda/${id}`} today={today} />
+          <WeekGrid start={start} today={today} cells={cells} />
+          <p className="text-sm text-slate-500">
+            {slots.length} horas esta semana, {booked} reservadas.{" "}
+            <span className="inline-flex items-center gap-1">
+              <span className="inline-block size-3 rounded bg-teal-600" /> reservada
+            </span>{" "}
+            <span className="inline-flex items-center gap-1">
+              <span className="inline-block size-3 rounded border border-emerald-300 bg-emerald-50" /> libre
+            </span>
+          </p>
+        </div>
+        {!days.size && (
+          <p className="mt-3 text-sm text-slate-500">No hay horas publicadas esta semana. Créalas abajo.</p>
+        )}
+        <div className="mt-6 space-y-5">
           {[...days.entries()].map(([day, list]) => {
-            const free = list.filter((s) => !s.appointments.some((a) => a.status === "confirmed")).length;
+            const free = list.filter((s) => !confirmed(s)).length;
             return (
               <div key={day}>
                 <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-1">
@@ -134,9 +179,13 @@ async function Agenda({ params }: { params: Promise<{ id: string }> }) {
                 </div>
                 <ul className="mt-2 space-y-1.5">
                   {list.map((s) => {
-                    const appt = s.appointments.find((a) => a.status === "confirmed");
+                    const appt = confirmed(s);
                     return (
-                      <li key={s.id} className="flex flex-wrap items-center justify-between gap-2 text-sm">
+                      <li
+                        key={s.id}
+                        id={`hora-${s.id}`}
+                        className="flex scroll-mt-20 flex-wrap items-center justify-between gap-2 text-sm target:rounded target:bg-amber-50"
+                      >
                         <span>
                           <span className="font-medium tabular-nums">{formatTime(s.starts_at)}</span>{" "}
                           {appt ? (
@@ -145,6 +194,21 @@ async function Agenda({ params }: { params: Promise<{ id: string }> }) {
                               {appt.patient?.phone && ` · ${appt.patient.phone}`}
                               {appt.prevision && ` · ${appt.prevision}`}
                               {appt.notes && <span className="block pl-12 text-slate-500">“{appt.notes}”</span>}
+                              <a
+                                href={googleCalendarUrl({
+                                  uid: `cita-${appt.id}`,
+                                  title: `Paciente: ${appt.patient?.full_name ?? "reserva"}`,
+                                  start: s.starts_at,
+                                  end: s.ends_at,
+                                  location: where,
+                                  details: `Reserva en Hora Médico${appt.prevision ? ` · ${appt.prevision}` : ""}`,
+                                })}
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                className="block pl-12 text-teal-700 hover:underline"
+                              >
+                                Agregar a Google Calendar
+                              </a>
                             </span>
                           ) : (
                             <span className="text-emerald-700">· Libre</span>
