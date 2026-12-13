@@ -104,7 +104,8 @@ function fold(line: string) {
 }
 
 /** Archivo .ics (Google Calendar, Apple Calendar, Outlook). */
-export function icsFile(events: CalendarEvent[]) {
+export function icsFile(events: CalendarEvent[], opts: { name?: string; alarm?: boolean } = {}) {
+  const { name, alarm = true } = opts;
   const now = utcStamp(new Date().toISOString());
   const lines = [
     "BEGIN:VCALENDAR",
@@ -112,6 +113,9 @@ export function icsFile(events: CalendarEvent[]) {
     "PRODID:-//Hora Medico//horamedicos.cl//ES",
     "CALSCALE:GREGORIAN",
     "METHOD:PUBLISH",
+    ...(name
+      ? [`X-WR-CALNAME:${icsText(name)}`, "X-WR-TIMEZONE:America/Santiago", "REFRESH-INTERVAL;VALUE=DURATION:PT1H", "X-PUBLISHED-TTL:PT1H"]
+      : []),
   ];
   for (const ev of events) {
     lines.push(
@@ -123,11 +127,9 @@ export function icsFile(events: CalendarEvent[]) {
       `SUMMARY:${icsText(ev.title)}`,
       ...(ev.details ? [`DESCRIPTION:${icsText(ev.details)}`] : []),
       ...(ev.location ? [`LOCATION:${icsText(ev.location)}`] : []),
-      "BEGIN:VALARM",
-      "TRIGGER:-PT2H",
-      "ACTION:DISPLAY",
-      `DESCRIPTION:${icsText(ev.title)}`,
-      "END:VALARM",
+      ...(alarm
+        ? ["BEGIN:VALARM", "TRIGGER:-PT2H", "ACTION:DISPLAY", `DESCRIPTION:${icsText(ev.title)}`, "END:VALARM"]
+        : []),
       "END:VEVENT",
     );
   }
@@ -162,5 +164,16 @@ export function appointmentEvent(a: ApptLike, site: string): CalendarEvent | nul
     end: s.ends_at,
     location: where,
     details: `Reservada en Hora Médico. Para ver o cancelar tu hora: ${site}/mis-horas`,
+  };
+}
+
+/** Enlaces para suscribirse a la agenda de un médico. */
+export function feedLinks(site: string, token: string) {
+  const https = `${site}/calendario/${token}`;
+  const webcal = https.replace(/^https?:\/\//, "webcal://");
+  return {
+    https,
+    webcal,
+    google: `https://calendar.google.com/calendar/r?cid=${encodeURIComponent(webcal)}`,
   };
 }

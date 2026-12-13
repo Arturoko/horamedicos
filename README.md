@@ -17,7 +17,8 @@ Hecho con [Next.js](https://nextjs.org) 16 y [Supabase](https://supabase.com) (b
   - *Administración de la plataforma*: crear clínicas, asignar su administrador por correo, ocultarlas o publicarlas.
   - *Clínica* (`/panel/clinica/[id]`): datos de la clínica, administradores, médicos y especialidades.
   - *Médico o clínica* (`/panel/agenda/[id]`): publicar horas en bloque, ver reservas con datos del paciente,
-    borrar horas libres y cancelar reservas.
+    borrar horas libres y cancelar reservas. Incluye un enlace de suscripción para ver las reservas en
+    Google Calendar, Apple o Outlook (`/calendario/[token]`).
 
 La base de datos impide que dos personas reserven la misma hora, y cada paciente solo ve sus propias reservas.
 Las reglas de acceso (RLS) hacen que una clínica solo gestione a sus médicos y un médico solo su agenda.
@@ -38,7 +39,7 @@ queda vinculada automáticamente.
 
 1. **Reactiva tu proyecto de Supabase** si está pausado (Panel de Supabase > tu proyecto > Resume project).
 2. **Crea las tablas.** En el panel de Supabase abre *SQL Editor* y ejecuta, en orden, los archivos de
-   `supabase/migrations/` (`20261213000000_init.sql` y luego `20261213100000_clinicas.sql`).
+   `supabase/migrations/` (`20261213000000_init.sql`, `20261213100000_clinicas.sql` y `20261213120000_calendario.sql`).
 3. **(Opcional) Carga datos de ejemplo.** En el mismo editor ejecuta `supabase/seed.sql`: crea una clínica de ejemplo con 3 profesionales
    y horas de lunes a viernes de 9:00 a 13:00 para las próximas 2 semanas.
 4. **Configura las claves.** Copia `.env.example` como `.env.local` y completa la URL y la clave pública

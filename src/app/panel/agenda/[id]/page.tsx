@@ -4,11 +4,12 @@ import { notFound, redirect } from "next/navigation";
 import { getRoles } from "@/lib/roles";
 import { createClient } from "@/lib/supabase/server";
 import { dayKey, formatDay, formatTime } from "@/lib/format";
-import { addDays, googleCalendarUrl, groupByDay, isDayKey, todayKey, weekStart } from "@/lib/calendar";
+import { addDays, feedLinks, googleCalendarUrl, groupByDay, isDayKey, todayKey, weekStart } from "@/lib/calendar";
 import { WeekGrid, WeekNav } from "@/components/week-calendar";
 import { Button, Card, Field, inputClass } from "@/components/ui";
 import { Flash, NoAccess, SectionTitle, dangerLink, smallButton } from "@/components/panel";
-import { createSlots, deleteFreeSlotsDay, deleteSlot, staffCancel, updateMyBio } from "../../actions";
+import { siteUrl } from "@/lib/supabase/env";
+import { createSlots, deleteFreeSlotsDay, deleteSlot, resetCalendarLink, staffCancel, updateMyBio } from "../../actions";
 
 export const metadata = { title: "Agenda · Panel · Hora Médico" };
 
@@ -101,6 +102,9 @@ async function Agenda({
     .lt("starts_at", until)
     .order("starts_at")
     .returns<SlotRow[]>();
+
+  const { data: token } = await supabase.rpc("calendar_token", { p_professional_id: id });
+  const feed = typeof token === "string" ? feedLinks(siteUrl(), token) : null;
 
   const slots = (rawSlots ?? []).filter((s) => weekStart(dayKey(s.starts_at)) === start);
   const days = groupByDay(slots);
@@ -236,6 +240,41 @@ async function Agenda({
           })}
         </div>
       </Card>
+
+      {feed && (
+        <Card>
+          <SectionTitle>{isSelf ? "Tu agenda" : "Agenda"} en Google Calendar</SectionTitle>
+          <p className="mt-1 text-sm text-slate-600">
+            Agrega este enlace una vez y las reservas aparecerán solas en el calendario. Google lo actualiza cada
+            algunas horas; los cambios urgentes revísalos aquí.
+          </p>
+          <div className="mt-3 flex flex-wrap gap-3">
+            <a
+              href={feed.google}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="rounded-md bg-teal-600 px-4 py-2 text-sm font-semibold text-white hover:bg-teal-700"
+            >
+              Agregar a Google Calendar
+            </a>
+            <a href={feed.webcal} className={smallButton}>
+              Apple o Outlook
+            </a>
+          </div>
+          <div className="mt-4">
+            <Field label="O copia el enlace (en Google Calendar: Otros calendarios › Desde URL)">
+              <input readOnly value={feed.https} className={`${inputClass} font-mono text-xs`} />
+            </Field>
+          </div>
+          <p className="mt-2 text-xs text-slate-500">
+            El enlace muestra el nombre y la previsión de tus pacientes: no lo compartas. Si se filtró, cámbialo.
+          </p>
+          <form action={resetCalendarLink} className="mt-2">
+            <input type="hidden" name="professional_id" value={id} />
+            <button className={dangerLink}>Cambiar enlace</button>
+          </form>
+        </Card>
+      )}
 
       <Card>
         <SectionTitle>Publicar horas</SectionTitle>

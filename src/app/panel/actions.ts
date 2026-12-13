@@ -233,3 +233,15 @@ export async function staffCancel(fd: FormData) {
   });
   back(path, error ? "error" : "ok", error ? "No se pudo cancelar la reserva." : "Reserva cancelada. Avísale al paciente.");
 }
+
+export async function resetCalendarLink(fd: FormData) {
+  const id = str(fd, "professional_id");
+  const path = `/panel/agenda/${id}`;
+  const supabase = await createClient();
+  const { error } = await supabase.rpc("calendar_token", { p_professional_id: id, p_reset: true });
+  back(
+    path,
+    error ? "error" : "ok",
+    error ? "No se pudo cambiar el enlace." : "Enlace cambiado. El anterior dejó de funcionar; vuelve a agregar el nuevo.",
+  );
+}
