@@ -25,7 +25,7 @@ La base de datos impide que dos personas reserven la misma hora, y cada paciente
 4. **Configura las claves.** Copia `.env.example` como `.env.local` y completa la URL y la clave pública
    (Panel de Supabase > Project Settings > API).
 5. **En Supabase, Authentication > URL Configuration**, agrega `http://localhost:3000/auth/callback`
-   (y luego `https://horamedico.com/auth/callback`) a *Redirect URLs*.
+   (y luego `https://horamedicos.cl/auth/callback`) a *Redirect URLs*.
 6. **Corre el sitio:**
 
    ```bash
@@ -47,8 +47,8 @@ Por ahora se hace desde el panel de Supabase (*Table Editor*):
 ## Publicar en internet
 
 1. En [Vercel](https://vercel.com), importa este repositorio.
-2. Agrega las mismas variables de `.env.local`, con `NEXT_PUBLIC_SITE_URL=https://horamedico.com`.
-3. En Vercel > Settings > Domains agrega `horamedico.com` y sigue las instrucciones para apuntar el dominio desde GoDaddy.
+2. Agrega las mismas variables de `.env.local`, con `NEXT_PUBLIC_SITE_URL=https://horamedicos.cl`.
+3. En Vercel > Settings > Domains agrega `horamedicos.cl` como dominio principal (en NIC Chile, servidores `ns1.vercel-dns.com` y `ns2.vercel-dns.com`). `horamedico.com` (GoDaddy) y las versiones con `www` redirigen a él.
 
 ## Ideas para seguir
 
