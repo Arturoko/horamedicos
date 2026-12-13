@@ -1,0 +1,235 @@
+"use server";
+
+import { revalidatePath } from "next/cache";
+import { redirect } from "next/navigation";
+import { createClient } from "@/lib/supabase/server";
+import { slugify } from "@/lib/roles";
+import { dayKey } from "@/lib/format";
+
+function str(fd: FormData, key: string) {
+  return String(fd.get(key) ?? "").trim();
+}
+function email(fd: FormData, key = "email") {
+  return str(fd, key).toLowerCase();
+}
+function back(path: string, kind: "ok" | "error", msg: string): never {
+  revalidatePath(path);
+  redirect(`${path}?${kind}=${encodeURIComponent(msg)}`);
+}
+const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+
+// Plataforma ---------------------------------------------------------------------
+
+export async function createClinic(fd: FormData) {
+  const path = "/panel/admin";
+  const name = str(fd, "name");
+  const adminEmail = email(fd, "admin_email");
+  if (!name) back(path, "error", "Escribe el nombre de la clínica.");
+  if (adminEmail && !EMAIL_RE.test(adminEmail)) back(path, "error", "El correo del administrador no es válido.");
+
+  const supabase = await createClient();
+  let slug = slugify(name) || "clinica";
+  const { data: taken } = await supabase.from("clinics").select("id").eq("slug", slug).maybeSingle();
+  if (taken) slug = `${slug}-${Math.random().toString(36).slice(2, 6)}`;
+
+  const { data: clinic, error } = await supabase
+    .from("clinics")
+    .insert({
+      name,
+      slug,
+      commune: str(fd, "commune") || null,
+      address: str(fd, "address") || null,
+      phone: str(fd, "phone") || null,
+    })
+    .select("id")
+    .single();
+  if (error || !clinic) back(path, "error", "No se pudo crear la clínica.");
+
+  if (adminEmail) {
+    await supabase.from("clinic_members").insert({ clinic_id: clinic.id, email: adminEmail });
+  }
+  back(path, "ok", `Clínica ${name} creada.`);
+}
+
+export async function setClinicActive(fd: FormData) {
+  const id = str(fd, "clinic_id");
+  const path = str(fd, "path") || "/panel/admin";
+  const supabase = await createClient();
+  const { error } = await supabase
+    .from("clinics")
+    .update({ active: str(fd, "active") === "true" })
+    .eq("id", id);
+  back(path, error ? "error" : "ok", error ? "No se pudo cambiar el estado." : "Estado actualizado.");
+}
+
+// Clínica ------------------------------------------------------------------------
+
+export async function updateClinic(fd: FormData) {
+  const id = str(fd, "clinic_id");
+  const path = `/panel/clinica/${id}`;
+  const name = str(fd, "name");
+  if (!name) back(path, "error", "El nombre no puede quedar vacío.");
+  const supabase = await createClient();
+  const { error } = await supabase
+    .from("clinics")
+    .update({
+      name,
+      address: str(fd, "address") || null,
+      commune: str(fd, "commune") || null,
+      phone: str(fd, "phone") || null,
+      description: str(fd, "description") || null,
+    })
+    .eq("id", id);
+  back(path, error ? "error" : "ok", error ? "No se pudieron guardar los datos." : "Datos de la clínica guardados.");
+}
+
+export async function addClinicAdmin(fd: FormData) {
+  const clinicId = str(fd, "clinic_id");
+  const path = `/panel/clinica/${clinicId}`;
+  const mail = email(fd);
+  if (!EMAIL_RE.test(mail)) back(path, "error", "Escribe un correo válido.");
+  const supabase = await createClient();
+  const { error } = await supabase.from("clinic_members").insert({ clinic_id: clinicId, email: mail });
+  back(
+    path,
+    error ? "error" : "ok",
+    error ? "No se pudo agregar (¿ya estaba?)." : `${mail} podrá administrar la clínica al ingresar con ese correo.`,
+  );
+}
+
+export async function removeClinicAdmin(fd: FormData) {
+  const clinicId = str(fd, "clinic_id");
+  const path = `/panel/clinica/${clinicId}`;
+  const supabase = await createClient();
+  const { error } = await supabase.from("clinic_members").delete().eq("id", str(fd, "member_id"));
+  back(path, error ? "error" : "ok", error ? "No se pudo quitar." : "Administrador quitado.");
+}
+
+async function resolveSpecialty(fd: FormData) {
+  const supabase = await createClient();
+  const nueva = str(fd, "new_specialty");
+  if (nueva) {
+    const name = nueva.charAt(0).toUpperCase() + nueva.slice(1);
+    await supabase.from("specialties").upsert({ name }, { onConflict: "name", ignoreDuplicates: true });
+    const { data } = await supabase.from("specialties").select("id").eq("name", name).maybeSingle();
+    return data?.id ?? null;
+  }
+  return str(fd, "specialty_id") || null;
+}
+
+export async function addProfessional(fd: FormData) {
+  const clinicId = str(fd, "clinic_id");
+  const path = `/panel/clinica/${clinicId}`;
+  const fullName = str(fd, "full_name");
+  const mail = email(fd);
+  if (!fullName) back(path, "error", "Escribe el nombre del médico.");
+  if (mail && !EMAIL_RE.test(mail)) back(path, "error", "El correo del médico no es válido.");
+  const specialtyId = await resolveSpecialty(fd);
+  if (!specialtyId) back(path, "error", "Elige o escribe una especialidad.");
+
+  const supabase = await createClient();
+  const { error } = await supabase.from("professionals").insert({
+    clinic_id: clinicId,
+    full_name: fullName,
+    specialty_id: specialtyId,
+    email: mail || null,
+    bio: str(fd, "bio") || null,
+  });
+  back(path, error ? "error" : "ok", error ? "No se pudo agregar (¿correo repetido?)." : `${fullName} agregado.`);
+}
+
+export async function updateProfessional(fd: FormData) {
+  const clinicId = str(fd, "clinic_id");
+  const path = `/panel/clinica/${clinicId}`;
+  const mail = email(fd);
+  if (mail && !EMAIL_RE.test(mail)) back(path, "error", "El correo no es válido.");
+  const specialtyId = await resolveSpecialty(fd);
+  const supabase = await createClient();
+  const { error } = await supabase
+    .from("professionals")
+    .update({
+      full_name: str(fd, "full_name"),
+      specialty_id: specialtyId ?? undefined,
+      email: mail || null,
+      bio: str(fd, "bio") || null,
+      active: str(fd, "active") === "on",
+    })
+    .eq("id", str(fd, "professional_id"));
+  back(path, error ? "error" : "ok", error ? "No se pudieron guardar los cambios." : "Médico actualizado.");
+}
+
+// Agenda (médico o clínica) ----------------------------------------------------------
+
+export async function updateMyBio(fd: FormData) {
+  const id = str(fd, "professional_id");
+  const path = `/panel/agenda/${id}`;
+  const supabase = await createClient();
+  const { error } = await supabase.from("professionals").update({ bio: str(fd, "bio") || null }).eq("id", id);
+  back(path, error ? "error" : "ok", error ? "No se pudo guardar." : "Presentación guardada.");
+}
+
+export async function createSlots(fd: FormData) {
+  const id = str(fd, "professional_id");
+  const path = `/panel/agenda/${id}`;
+  const weekdays = fd.getAll("weekdays").map(Number).filter((n) => n >= 1 && n <= 7);
+  if (!weekdays.length) back(path, "error", "Elige al menos un día de la semana.");
+
+  const supabase = await createClient();
+  const { data, error } = await supabase.rpc("create_slots", {
+    p_professional_id: id,
+    p_from: str(fd, "from"),
+    p_to: str(fd, "to"),
+    p_weekdays: weekdays,
+    p_start: str(fd, "start"),
+    p_end: str(fd, "end"),
+    p_minutes: Number(str(fd, "minutes")),
+  });
+  if (error) back(path, "error", error.message || "No se pudieron crear las horas.");
+  const n = Number(data ?? 0);
+  back(path, "ok", n === 0 ? "No se crearon horas nuevas (ya existían o eran pasadas)." : `Se crearon ${n} horas.`);
+}
+
+export async function deleteSlot(fd: FormData) {
+  const id = str(fd, "professional_id");
+  const path = `/panel/agenda/${id}`;
+  const supabase = await createClient();
+  const { error, count } = await supabase
+    .from("slots")
+    .delete({ count: "exact" })
+    .eq("id", str(fd, "slot_id"));
+  back(
+    path,
+    error || !count ? "error" : "ok",
+    error || !count ? "No se pudo borrar (puede tener una reserva)." : "Hora borrada.",
+  );
+}
+
+export async function deleteFreeSlotsDay(fd: FormData) {
+  const id = str(fd, "professional_id");
+  const path = `/panel/agenda/${id}`;
+  const day = str(fd, "day"); // AAAA-MM-DD en hora de Chile
+  const supabase = await createClient();
+  const { data: slots } = await supabase
+    .from("slots")
+    .select("id, starts_at, appointments(status)")
+    .eq("professional_id", id)
+    .gte("starts_at", `${day}T00:00:00-06:00`)
+    .lte("starts_at", `${day}T23:59:59-02:00`)
+    .returns<{ id: string; starts_at: string; appointments: { status: string }[] }[]>();
+  const ids = (slots ?? [])
+    .filter((s) => dayKey(s.starts_at) === day && !s.appointments.some((a) => a.status === "confirmed"))
+    .map((s) => s.id);
+  if (!ids.length) back(path, "error", "No había horas libres ese día.");
+  const { error, count } = await supabase.from("slots").delete({ count: "exact" }).in("id", ids);
+  back(path, error ? "error" : "ok", error ? "No se pudieron borrar." : `Se borraron ${count ?? 0} horas libres.`);
+}
+
+export async function staffCancel(fd: FormData) {
+  const id = str(fd, "professional_id");
+  const path = `/panel/agenda/${id}`;
+  const supabase = await createClient();
+  const { error } = await supabase.rpc("staff_cancel_appointment", {
+    p_appointment_id: str(fd, "appointment_id"),
+  });
+  back(path, error ? "error" : "ok", error ? "No se pudo cancelar la reserva." : "Reserva cancelada. Avísale al paciente.");
+}

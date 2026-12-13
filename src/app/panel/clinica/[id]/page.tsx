@@ -1,0 +1,239 @@
+import { Suspense } from "react";
+import Link from "next/link";
+import { notFound, redirect } from "next/navigation";
+import { getRoles } from "@/lib/roles";
+import { createClient } from "@/lib/supabase/server";
+import type { Clinic, Specialty } from "@/lib/types";
+import { Button, Card, Field, inputClass } from "@/components/ui";
+import { Flash, NoAccess, SectionTitle, dangerLink, smallButton } from "@/components/panel";
+import {
+  addClinicAdmin,
+  addProfessional,
+  removeClinicAdmin,
+  setClinicActive,
+  updateClinic,
+  updateProfessional,
+} from "../../actions";
+
+export const metadata = { title: "Clínica · Panel · Hora Médico" };
+
+export default function ClinicPanelPage({ params, searchParams }: PageProps<"/panel/clinica/[id]">) {
+  return (
+    <div className="space-y-6">
+      <Link href="/panel" className="text-sm text-teal-700">
+        ← Panel
+      </Link>
+      <Suspense fallback={<p className="text-slate-500">Cargando…</p>}>
+        <Flash searchParams={searchParams} />
+        <ClinicPanel params={params} />
+      </Suspense>
+    </div>
+  );
+}
+
+type Pro = {
+  id: string;
+  full_name: string;
+  email: string | null;
+  bio: string | null;
+  active: boolean;
+  user_id: string | null;
+  specialty_id: string;
+  specialty: { name: string } | null;
+};
+
+function SpecialtyPicker({ specialties, value }: { specialties: Specialty[]; value?: string }) {
+  return (
+    <>
+      <Field label="Especialidad">
+        <select name="specialty_id" defaultValue={value ?? ""} className={inputClass}>
+          <option value="">Elige una…</option>
+          {specialties.map((s) => (
+            <option key={s.id} value={s.id}>
+              {s.name}
+            </option>
+          ))}
+        </select>
+      </Field>
+      <Field label="¿No está? Escríbela">
+        <input name="new_specialty" className={inputClass} placeholder="Ej: Reumatología" />
+      </Field>
+    </>
+  );
+}
+
+async function ClinicPanel({ params }: { params: Promise<{ id: string }> }) {
+  const { id } = await params;
+  const roles = await getRoles({ claim: true });
+  if (!roles) redirect(`/ingresar?next=/panel/clinica/${id}`);
+  if (!roles.platform_admin && !roles.clinics.some((c) => c.id === id)) return <NoAccess />;
+
+  const supabase = await createClient();
+  const [{ data: clinic }, { data: members }, { data: pros }, { data: specialties }] = await Promise.all([
+    supabase
+      .from("clinics")
+      .select("id, name, slug, address, commune, phone, description, active")
+      .eq("id", id)
+      .maybeSingle<Clinic>(),
+    supabase.from("clinic_members").select("id, email, user_id").eq("clinic_id", id).order("email"),
+    supabase
+      .from("professionals")
+      .select("id, full_name, email, bio, active, user_id, specialty_id, specialty:specialties(name)")
+      .eq("clinic_id", id)
+      .order("full_name")
+      .returns<Pro[]>(),
+    supabase.from("specialties").select("id, name").order("name").returns<Specialty[]>(),
+  ]);
+  if (!clinic) notFound();
+  const specs = specialties ?? [];
+
+  return (
+    <>
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <h1 className="text-2xl font-bold">{clinic.name}</h1>
+          <p className="text-sm text-slate-500">
+            {clinic.active ? (
+              <Link href={`/clinicas/${clinic.slug}`} className="text-teal-700">
+                Ver página pública
+              </Link>
+            ) : (
+              "Oculta al público"
+            )}
+          </p>
+        </div>
+        {roles.platform_admin && (
+          <form action={setClinicActive}>
+            <input type="hidden" name="clinic_id" value={clinic.id} />
+            <input type="hidden" name="active" value={String(!clinic.active)} />
+            <input type="hidden" name="path" value={`/panel/clinica/${clinic.id}`} />
+            <button className={smallButton}>{clinic.active ? "Ocultar clínica" : "Publicar clínica"}</button>
+          </form>
+        )}
+      </div>
+
+      <Card>
+        <SectionTitle>Médicos ({pros?.length ?? 0})</SectionTitle>
+        {!pros?.length && <p className="mt-2 text-sm text-slate-500">Aún no hay médicos.</p>}
+        <ul className="mt-3 divide-y divide-slate-100">
+          {pros?.map((p) => (
+            <li key={p.id} className="py-3">
+              <div className="flex flex-wrap items-center justify-between gap-3">
+                <div>
+                  <p className="font-semibold">
+                    {p.full_name} {!p.active && <span className="text-sm font-normal text-slate-500">(oculto)</span>}
+                  </p>
+                  <p className="text-sm text-slate-500">
+                    {p.specialty?.name} ·{" "}
+                    {p.email ? `${p.email}${p.user_id ? " · con cuenta" : " · aún no ingresa"}` : "sin correo"}
+                  </p>
+                </div>
+                <Link href={`/panel/agenda/${p.id}`} className={smallButton}>
+                  Agenda
+                </Link>
+              </div>
+              <details className="mt-2">
+                <summary className="cursor-pointer text-sm text-teal-700">Editar datos</summary>
+                <form action={updateProfessional} className="mt-3 grid gap-3 sm:grid-cols-2">
+                  <input type="hidden" name="clinic_id" value={clinic.id} />
+                  <input type="hidden" name="professional_id" value={p.id} />
+                  <Field label="Nombre">
+                    <input name="full_name" defaultValue={p.full_name} required className={inputClass} />
+                  </Field>
+                  <Field label="Correo del médico">
+                    <input name="email" type="email" defaultValue={p.email ?? ""} className={inputClass} />
+                  </Field>
+                  <SpecialtyPicker specialties={specs} value={p.specialty_id} />
+                  <Field label="Presentación">
+                    <textarea name="bio" defaultValue={p.bio ?? ""} rows={2} className={inputClass} />
+                  </Field>
+                  <label className="flex items-center gap-2 text-sm text-slate-700">
+                    <input type="checkbox" name="active" defaultChecked={p.active} /> Visible para pacientes
+                  </label>
+                  <div>
+                    <Button type="submit">Guardar</Button>
+                  </div>
+                </form>
+              </details>
+            </li>
+          ))}
+        </ul>
+      </Card>
+
+      <Card>
+        <SectionTitle>Agregar médico</SectionTitle>
+        <p className="mt-1 text-sm text-slate-500">
+          Con su correo, el médico podrá crear su cuenta en Hora Médico y gestionar su propia agenda.
+        </p>
+        <form action={addProfessional} className="mt-4 grid gap-4 sm:grid-cols-2">
+          <input type="hidden" name="clinic_id" value={clinic.id} />
+          <Field label="Nombre *">
+            <input name="full_name" required className={inputClass} placeholder="Dra. Ana Pérez" />
+          </Field>
+          <Field label="Correo del médico">
+            <input name="email" type="email" className={inputClass} placeholder="opcional" />
+          </Field>
+          <SpecialtyPicker specialties={specs} />
+          <Field label="Presentación">
+            <textarea name="bio" rows={2} className={inputClass} />
+          </Field>
+          <div className="flex items-end">
+            <Button type="submit">Agregar médico</Button>
+          </div>
+        </form>
+      </Card>
+
+      <Card>
+        <SectionTitle>Datos de la clínica</SectionTitle>
+        <form action={updateClinic} className="mt-4 grid gap-4 sm:grid-cols-2">
+          <input type="hidden" name="clinic_id" value={clinic.id} />
+          <Field label="Nombre">
+            <input name="name" defaultValue={clinic.name} required className={inputClass} />
+          </Field>
+          <Field label="Teléfono">
+            <input name="phone" defaultValue={clinic.phone ?? ""} className={inputClass} />
+          </Field>
+          <Field label="Dirección">
+            <input name="address" defaultValue={clinic.address ?? ""} className={inputClass} />
+          </Field>
+          <Field label="Comuna">
+            <input name="commune" defaultValue={clinic.commune ?? ""} className={inputClass} />
+          </Field>
+          <div className="sm:col-span-2">
+            <Field label="Descripción">
+              <textarea name="description" defaultValue={clinic.description ?? ""} rows={3} className={inputClass} />
+            </Field>
+          </div>
+          <div>
+            <Button type="submit">Guardar datos</Button>
+          </div>
+        </form>
+      </Card>
+
+      <Card>
+        <SectionTitle>Administradores de la clínica</SectionTitle>
+        <ul className="mt-3 space-y-2">
+          {members?.map((m) => (
+            <li key={m.id} className="flex items-center justify-between gap-3 text-sm">
+              <span>
+                {m.email} <span className="text-slate-500">{m.user_id ? "· activo" : "· aún no ingresa"}</span>
+              </span>
+              <form action={removeClinicAdmin}>
+                <input type="hidden" name="clinic_id" value={clinic.id} />
+                <input type="hidden" name="member_id" value={m.id} />
+                <button className={dangerLink}>Quitar</button>
+              </form>
+            </li>
+          ))}
+        </ul>
+        <form action={addClinicAdmin} className="mt-4 flex flex-wrap items-end gap-3">
+          <input type="hidden" name="clinic_id" value={clinic.id} />
+          <Field label="Agregar por correo">
+            <input name="email" type="email" required className={`${inputClass} w-72`} />
+          </Field>
+          <Button type="submit">Agregar</Button>
+        </form>
+      </Card>
+    </>
+  );
+}

@@ -22,7 +22,12 @@ export default function ReservarPage({ params }: PageProps<"/reservar/[slotId]">
 type SlotWithPro = {
   id: string;
   starts_at: string;
-  professional: { id: string; full_name: string; specialty: string } | null;
+  professional: {
+    id: string;
+    full_name: string;
+    specialty: { name: string } | null;
+    clinic: { name: string } | null;
+  } | null;
 };
 
 async function Booking({ params }: { params: Promise<{ slotId: string }> }) {
@@ -34,7 +39,7 @@ async function Booking({ params }: { params: Promise<{ slotId: string }> }) {
 
   const { data: slot } = await supabase
     .from("slots")
-    .select("id, starts_at, professional:professionals(id, full_name, specialty)")
+    .select("id, starts_at, professional:professionals(id, full_name, specialty:specialties(name), clinic:clinics(name))")
     .eq("id", slotId)
     .maybeSingle<SlotWithPro>();
   if (!slot || !slot.professional) notFound();
@@ -48,7 +53,9 @@ async function Booking({ params }: { params: Promise<{ slotId: string }> }) {
   return (
     <Card className="space-y-5">
       <div>
-        <p className="text-sm text-teal-700">{slot.professional.specialty}</p>
+        <p className="text-sm text-teal-700">{slot.professional.specialty?.name}
+          {slot.professional.clinic && ` · ${slot.professional.clinic.name}`}
+        </p>
         <p className="text-lg font-semibold">{slot.professional.full_name}</p>
         <p className="capitalize text-slate-700">{formatDateTime(slot.starts_at)}</p>
       </div>

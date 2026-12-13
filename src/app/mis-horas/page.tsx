@@ -33,7 +33,7 @@ async function Appointments({
   const { data } = await supabase
     .from("appointments")
     .select(
-      "id, status, prevision, notes, slot:slots(id, professional_id, starts_at, ends_at, professional:professionals(full_name, specialty))",
+      "id, status, prevision, notes, slot:slots(id, professional_id, starts_at, ends_at, professional:professionals(full_name, specialty:specialties(name), clinic:clinics(name, slug)))",
     )
     .order("created_at", { ascending: false })
     .returns<AppointmentRow[]>();
@@ -60,7 +60,8 @@ async function Appointments({
                 <div>
                   <p className="font-semibold">{a.slot!.professional?.full_name}</p>
                   <p className="text-sm text-slate-600">
-                    {a.slot!.professional?.specialty} · <span className="capitalize">{formatDateTime(a.slot!.starts_at)}</span>
+                    {a.slot!.professional?.specialty?.name}
+                    {a.slot!.professional?.clinic && ` · ${a.slot!.professional.clinic.name}`} · <span className="capitalize">{formatDateTime(a.slot!.starts_at)}</span>
                   </p>
                   {a.prevision && <p className="text-xs text-slate-500">{a.prevision}</p>}
                 </div>

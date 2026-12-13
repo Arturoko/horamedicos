@@ -3,7 +3,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { dayKey, formatDay, formatTime } from "@/lib/format";
-import type { Professional, Slot } from "@/lib/types";
+import { PROFESSIONAL_SELECT, type Professional, type Slot } from "@/lib/types";
 
 export default function ProfesionalPage({ params }: PageProps<"/profesionales/[id]">) {
   return (
@@ -24,7 +24,7 @@ async function ProfessionalSlots({ params }: { params: Promise<{ id: string }> }
 
   const { data: pro } = await supabase
     .from("professionals")
-    .select("id, full_name, specialty, bio")
+    .select(PROFESSIONAL_SELECT)
     .eq("id", id)
     .maybeSingle<Professional>();
   if (!pro) notFound();
@@ -41,7 +41,17 @@ async function ProfessionalSlots({ params }: { params: Promise<{ id: string }> }
   return (
     <>
       <h1 className="mt-3 text-2xl font-bold">{pro.full_name}</h1>
-      <p className="text-teal-700">{pro.specialty}</p>
+      <p className="text-teal-700">
+        {pro.specialty?.name}
+        {pro.clinic && (
+          <>
+            {" · "}
+            <Link href={`/clinicas/${pro.clinic.slug}`} className="hover:underline">
+              {pro.clinic.name}
+            </Link>
+          </>
+        )}
+      </p>
       {pro.bio && <p className="mt-2 max-w-2xl text-slate-600">{pro.bio}</p>}
 
       <h2 className="mt-8 text-lg font-semibold">Horas disponibles</h2>

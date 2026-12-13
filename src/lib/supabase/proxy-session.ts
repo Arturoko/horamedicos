@@ -2,7 +2,7 @@ import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
 import { supabaseEnv } from "./env";
 
-const PROTECTED = ["/mis-horas", "/reservar"];
+const PROTECTED = ["/mis-horas", "/reservar", "/panel"];
 
 export async function updateSession(request: NextRequest) {
   let response = NextResponse.next({ request });

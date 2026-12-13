@@ -24,6 +24,9 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
               <Logo />
             </Link>
             <div className="flex items-center gap-4 text-sm">
+              <Link href="/clinicas" className="hover:text-teal-700">
+                Clínicas
+              </Link>
               <Link href="/profesionales" className="hover:text-teal-700">
                 Profesionales
               </Link>

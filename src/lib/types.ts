@@ -1,9 +1,27 @@
+export type Clinic = {
+  id: string;
+  name: string;
+  slug: string;
+  address: string | null;
+  commune: string | null;
+  phone: string | null;
+  description: string | null;
+  active: boolean;
+};
+
+export type Specialty = { id: string; name: string };
+
 export type Professional = {
   id: string;
   full_name: string;
-  specialty: string;
   bio: string | null;
+  specialty: Pick<Specialty, "name"> | null;
+  clinic: Pick<Clinic, "name" | "slug"> | null;
 };
+
+/** Columnas para leer un profesional con su especialidad y clínica. */
+export const PROFESSIONAL_SELECT =
+  "id, full_name, bio, specialty:specialties(name), clinic:clinics(name, slug)";
 
 export type Slot = {
   id: string;
@@ -17,8 +35,22 @@ export type AppointmentRow = {
   status: "confirmed" | "cancelled";
   prevision: string | null;
   notes: string | null;
-  slot: (Slot & { professional: Pick<Professional, "full_name" | "specialty"> | null }) | null;
+  slot:
+    | (Slot & {
+        professional: Pick<Professional, "full_name" | "specialty" | "clinic"> | null;
+      })
+    | null;
 };
+
+export type Roles = {
+  platform_admin: boolean;
+  clinics: { id: string; name: string }[];
+  professional: { id: string; full_name: string; clinic_id: string } | null;
+};
+
+export function hasAnyRole(r: Roles | null) {
+  return Boolean(r && (r.platform_admin || r.clinics.length > 0 || r.professional));
+}
 
 /** Separa las reservas vigentes futuras de las pasadas o canceladas. */
 export function splitAppointments(data: AppointmentRow[]) {

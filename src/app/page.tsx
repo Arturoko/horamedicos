@@ -1,7 +1,7 @@
 import Link from "next/link";
 
 const PASOS = [
-  { titulo: "Elige a tu profesional", texto: "Revisa las especialidades disponibles." },
+  { titulo: "Elige clínica y profesional", texto: "Filtra por especialidad o por clínica." },
   { titulo: "Escoge el día y la hora", texto: "Solo ves las horas que están libres." },
   { titulo: "Confirma tu reserva", texto: "Queda en Mis horas y puedes cancelarla." },
 ];
@@ -30,6 +30,17 @@ export default function Home() {
             <p className="mt-1 text-sm text-slate-600">{p.texto}</p>
           </div>
         ))}
+      </section>
+
+      <section className="rounded-xl border border-slate-200 bg-white p-6">
+        <h2 className="font-semibold">¿Tienes una clínica o atiendes pacientes?</h2>
+        <p className="mt-1 text-sm text-slate-600">
+          Cada clínica administra a sus médicos y especialidades, y cada médico publica y gestiona su propia
+          agenda desde el Panel. Si tu clínica ya te registró, crea tu cuenta con ese mismo correo.
+        </p>
+        <Link href="/clinicas" className="mt-3 inline-block text-sm font-medium text-teal-700">
+          Ver clínicas
+        </Link>
       </section>
     </div>
   );

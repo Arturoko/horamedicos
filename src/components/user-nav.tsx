@@ -1,5 +1,7 @@
 import Link from "next/link";
 import { getUser } from "@/lib/supabase/server";
+import { getRoles } from "@/lib/roles";
+import { hasAnyRole } from "@/lib/types";
 import { signOut } from "@/app/auth/actions";
 
 export async function UserNav() {
@@ -21,8 +23,16 @@ export async function UserNav() {
     );
   }
 
+  // Vincula invitaciones por correo (clínica o médico) para mostrar el acceso al panel.
+  const roles = await getRoles({ claim: true });
+
   return (
     <>
+      {hasAnyRole(roles) && (
+        <Link href="/panel" className="font-medium text-teal-700 hover:text-teal-800">
+          Panel
+        </Link>
+      )}
       <Link href="/mis-horas" className="hover:text-teal-700">
         Mis horas
       </Link>

@@ -1,52 +1,91 @@
 import { Suspense } from "react";
-import Link from "next/link";
 import { createClient } from "@/lib/supabase/server";
-import type { Professional } from "@/lib/types";
+import { PROFESSIONAL_SELECT, type Professional } from "@/lib/types";
+import { ProfessionalCard } from "@/components/professional-card";
+import { inputClass } from "@/components/ui";
 
 export const metadata = { title: "Profesionales · Hora Médico" };
 
-export default function ProfesionalesPage() {
+export default function ProfesionalesPage({ searchParams }: PageProps<"/profesionales">) {
   return (
     <div>
       <h1 className="text-2xl font-bold">Profesionales</h1>
       <p className="mt-1 text-slate-600">Elige con quién quieres atenderte.</p>
       <Suspense fallback={<p className="mt-6 text-slate-500">Cargando profesionales…</p>}>
-        <ProfessionalList />
+        <ProfessionalList searchParams={searchParams} />
       </Suspense>
     </div>
   );
 }
 
-async function ProfessionalList() {
+async function ProfessionalList({
+  searchParams,
+}: {
+  searchParams: Promise<Record<string, string | string[] | undefined>>;
+}) {
+  const sp = await searchParams;
+  const especialidad = typeof sp.especialidad === "string" ? sp.especialidad : "";
+  const clinica = typeof sp.clinica === "string" ? sp.clinica : "";
+
   const supabase = await createClient();
-  const { data, error } = await supabase
+  const [{ data: specialties }, { data: clinics }] = await Promise.all([
+    supabase.from("specialties").select("id, name").order("name"),
+    supabase.from("clinics").select("id, name, slug").eq("active", true).order("name"),
+  ]);
+
+  let query = supabase
     .from("professionals")
-    .select("id, full_name, specialty, bio")
-    .order("specialty")
-    .returns<Professional[]>();
+    .select(PROFESSIONAL_SELECT)
+    .eq("active", true)
+    .order("full_name");
+  if (especialidad) query = query.eq("specialty_id", especialidad);
+  const clinicId = clinics?.find((c) => c.slug === clinica)?.id;
+  if (clinicId) query = query.eq("clinic_id", clinicId);
+  const { data, error } = await query.returns<Professional[]>();
 
   if (error) {
     return <p className="mt-6 text-red-700">No pudimos cargar los profesionales. Intenta más tarde.</p>;
   }
-  if (!data?.length) {
-    return <p className="mt-6 text-slate-500">Aún no hay profesionales disponibles.</p>;
-  }
 
   return (
-    <ul className="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-      {data.map((p) => (
-        <li key={p.id} className="flex flex-col rounded-xl border border-slate-200 bg-white p-5">
-          <p className="text-sm font-medium text-teal-700">{p.specialty}</p>
-          <h2 className="mt-1 text-lg font-semibold">{p.full_name}</h2>
-          {p.bio && <p className="mt-1 flex-1 text-sm text-slate-600">{p.bio}</p>}
-          <Link
-            href={`/profesionales/${p.id}`}
-            className="mt-4 inline-block self-start rounded-md bg-teal-600 px-4 py-2 text-sm font-semibold text-white hover:bg-teal-700"
-          >
-            Ver horas
-          </Link>
-        </li>
-      ))}
-    </ul>
+    <>
+      <form className="mt-5 flex flex-wrap items-end gap-3">
+        <label className="text-sm font-medium text-slate-700">
+          Especialidad
+          <select name="especialidad" defaultValue={especialidad} className={`${inputClass} w-56`}>
+            <option value="">Todas</option>
+            {specialties?.map((s) => (
+              <option key={s.id} value={s.id}>
+                {s.name}
+              </option>
+            ))}
+          </select>
+        </label>
+        <label className="text-sm font-medium text-slate-700">
+          Clínica
+          <select name="clinica" defaultValue={clinica} className={`${inputClass} w-56`}>
+            <option value="">Todas</option>
+            {clinics?.map((c) => (
+              <option key={c.id} value={c.slug}>
+                {c.name}
+              </option>
+            ))}
+          </select>
+        </label>
+        <button className="rounded-md border border-teal-600 px-4 py-2 text-sm font-semibold text-teal-700 hover:bg-teal-50">
+          Filtrar
+        </button>
+      </form>
+
+      {!data?.length ? (
+        <p className="mt-6 text-slate-500">No hay profesionales con esos filtros.</p>
+      ) : (
+        <ul className="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+          {data.map((p) => (
+            <ProfessionalCard key={p.id} p={p} />
+          ))}
+        </ul>
+      )}
+    </>
   );
 }
