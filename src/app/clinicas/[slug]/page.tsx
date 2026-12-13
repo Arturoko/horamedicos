@@ -46,7 +46,7 @@ async function ClinicDetail({ params }: { params: Promise<{ slug: string }> }) {
 
   return (
     <>
-      <h1 className="mt-3 text-2xl font-bold">{clinic.name}</h1>
+      <h1 className="page-title mt-3">{clinic.name}</h1>
       <p className="text-slate-600">
         {[clinic.address, clinic.commune].filter(Boolean).join(", ")}
         {clinic.phone && ` · ${clinic.phone}`}
@@ -59,7 +59,7 @@ async function ClinicDetail({ params }: { params: Promise<{ slug: string }> }) {
         groups.map(([name, list]) => (
           <section key={name} className="mt-8">
             <h2 className="text-lg font-semibold">{name}</h2>
-            <ul className="mt-3 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+            <ul className="stagger mt-4 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
               {list.map((p) => (
                 <ProfessionalCard key={p.id} p={p} showClinic={false} />
               ))}

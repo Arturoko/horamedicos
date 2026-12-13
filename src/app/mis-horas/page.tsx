@@ -14,7 +14,7 @@ export const metadata = { title: "Mis horas · Hora Médico" };
 export default function MisHorasPage({ searchParams }: PageProps<"/mis-horas">) {
   return (
     <div>
-      <h1 className="text-2xl font-bold">Mis horas</h1>
+      <h1 className="page-title">Mis horas</h1>
       <Suspense fallback={<p className="mt-6 text-slate-500">Cargando tus reservas…</p>}>
         <Appointments searchParams={searchParams} />
       </Suspense>
@@ -59,7 +59,7 @@ async function Appointments({
         ) : (
           <ul className="mt-3 space-y-3">
             {upcoming.map((a) => (
-              <li key={a.id} className="flex flex-wrap items-center justify-between gap-4 rounded-xl border border-slate-200 bg-white p-4">
+              <li key={a.id} className="card flex flex-wrap items-center justify-between gap-4 p-4 transition hover:border-teal-200">
                 <div>
                   <p className="font-semibold">{a.slot!.professional?.full_name}</p>
                   <p className="text-sm text-slate-600">
@@ -71,7 +71,7 @@ async function Appointments({
                 </div>
                 <form action={cancelAppointment}>
                   <input type="hidden" name="appointment_id" value={a.id} />
-                  <button type="submit" className="text-sm font-medium text-red-700 hover:underline">
+                  <button type="submit" className="cursor-pointer rounded-lg px-2 py-1 text-sm font-medium text-red-700 transition-colors hover:bg-red-50">
                     Cancelar
                   </button>
                 </form>

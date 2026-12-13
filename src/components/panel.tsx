@@ -30,5 +30,6 @@ export function SectionTitle({ children }: { children: React.ReactNode }) {
 }
 
 export const smallButton =
-  "rounded-md border border-slate-300 px-3 py-1.5 text-sm font-medium text-slate-700 hover:bg-slate-50";
-export const dangerLink = "text-sm font-medium text-red-700 hover:underline";
+  "btn btn-secondary btn-sm";
+export const dangerLink =
+  "-mx-2 cursor-pointer rounded-lg px-2 py-1 text-sm font-medium text-red-700 transition-colors hover:bg-red-50";

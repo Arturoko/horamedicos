@@ -1,7 +1,7 @@
 @import "tailwindcss";
 
 :root {
-  --background: #f7fafc;
+  --background: #f6f9fb;
   --foreground: #0f172a;
 }
 
@@ -12,7 +12,171 @@
   --font-mono: var(--font-geist-mono);
 }
 
+@theme {
+  --animate-fade-up: fade-up 0.6s cubic-bezier(0.22, 1, 0.36, 1) both;
+  --animate-float: float 6s ease-in-out infinite;
+  --animate-pulse-ring: pulse-ring 2.4s cubic-bezier(0.4, 0, 0.6, 1) infinite;
+
+  @keyframes fade-up {
+    from {
+      opacity: 0;
+      transform: translateY(14px);
+    }
+    to {
+      opacity: 1;
+      transform: none;
+    }
+  }
+  @keyframes float {
+    0%,
+    100% {
+      transform: translateY(0);
+    }
+    50% {
+      transform: translateY(-10px);
+    }
+  }
+  @keyframes pulse-ring {
+    0% {
+      box-shadow: 0 0 0 0 rgb(20 184 166 / 0.45);
+    }
+    70% {
+      box-shadow: 0 0 0 12px rgb(20 184 166 / 0);
+    }
+    100% {
+      box-shadow: 0 0 0 0 rgb(20 184 166 / 0);
+    }
+  }
+  @keyframes shine {
+    from {
+      transform: translateX(-120%) skewX(-20deg);
+    }
+    to {
+      transform: translateX(220%) skewX(-20deg);
+    }
+  }
+}
+
 body {
-  background: var(--background);
+  background:
+    radial-gradient(1200px 500px at 85% -10%, rgb(20 184 166 / 0.08), transparent 60%),
+    radial-gradient(900px 400px at -10% 10%, rgb(14 165 233 / 0.06), transparent 60%),
+    var(--background);
+  background-attachment: fixed;
   color: var(--foreground);
+}
+
+::selection {
+  background: rgb(20 184 166 / 0.25);
+}
+
+@layer components {
+  /* Botones -------------------------------------------------------------- */
+  .btn {
+    @apply relative inline-flex cursor-pointer items-center justify-center gap-2 overflow-hidden rounded-xl px-4 py-2.5 text-sm font-semibold
+      transition-all duration-200 ease-out select-none
+      focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-600
+      active:scale-[0.97] disabled:pointer-events-none disabled:opacity-60;
+  }
+  .btn-primary {
+    @apply bg-gradient-to-br from-teal-500 to-teal-700 text-white shadow-md shadow-teal-700/20
+      hover:-translate-y-0.5 hover:shadow-lg hover:shadow-teal-700/30;
+  }
+  /* Brillo que cruza el botón al pasar el mouse. */
+  .btn-primary::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    width: 40%;
+    background: linear-gradient(90deg, transparent, rgb(255 255 255 / 0.35), transparent);
+    transform: translateX(-120%) skewX(-20deg);
+    pointer-events: none;
+  }
+  .btn-primary:hover::after {
+    animation: shine 0.8s ease-out;
+  }
+  .btn-secondary {
+    @apply border border-slate-200 bg-white text-slate-700 shadow-sm hover:-translate-y-0.5 hover:border-teal-300 hover:text-teal-800 hover:shadow-md;
+  }
+  .btn-light {
+    @apply bg-white text-teal-800 shadow-lg shadow-teal-950/20 hover:-translate-y-0.5 hover:bg-teal-50;
+  }
+  .btn-ghost-light {
+    @apply border border-white/40 text-white hover:-translate-y-0.5 hover:bg-white/10;
+  }
+  .btn-sm {
+    @apply rounded-lg px-3 py-1.5 text-sm;
+  }
+  .btn-lg {
+    @apply px-6 py-3 text-base;
+  }
+
+  /* Tarjetas ------------------------------------------------------------- */
+  .card {
+    @apply rounded-2xl border border-slate-200/80 bg-white/90 shadow-sm shadow-slate-900/[0.03] backdrop-blur;
+  }
+  .card-hover {
+    @apply transition-all duration-300 ease-out hover:-translate-y-1 hover:border-teal-200 hover:shadow-xl hover:shadow-teal-900/[0.07];
+  }
+
+  /* Campos --------------------------------------------------------------- */
+  .input {
+    @apply w-full rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-sm text-slate-900 shadow-sm transition
+      placeholder:text-slate-400 hover:border-slate-300
+      focus:border-teal-500 focus:ring-4 focus:ring-teal-500/15 focus:outline-none;
+  }
+
+  /* Hora para reservar en el calendario ----------------------------------- */
+  .slot {
+    @apply rounded-lg border border-teal-200 bg-teal-50/60 px-1 py-1.5 text-center text-sm font-semibold text-teal-800 tabular-nums
+      transition-all duration-200 hover:-translate-y-0.5 hover:border-teal-600 hover:bg-teal-600 hover:text-white hover:shadow-md hover:shadow-teal-700/25
+      active:scale-95;
+  }
+
+  .eyebrow {
+    @apply text-xs font-semibold tracking-[0.14em] text-teal-700 uppercase;
+  }
+  .page-title {
+    @apply text-3xl font-bold tracking-tight text-slate-900;
+  }
+  .nav-link {
+    @apply relative rounded-lg px-2.5 py-1.5 text-slate-600 transition-colors hover:text-teal-700;
+  }
+  .nav-link::after {
+    content: "";
+    @apply absolute inset-x-2.5 -bottom-0.5 h-0.5 origin-left scale-x-0 rounded-full bg-teal-600 transition-transform duration-300;
+  }
+  .nav-link:hover::after {
+    @apply scale-x-100;
+  }
+}
+
+/* Escalonar la entrada de listas. */
+.stagger > * {
+  animation: var(--animate-fade-up);
+}
+.stagger > *:nth-child(2) {
+  animation-delay: 60ms;
+}
+.stagger > *:nth-child(3) {
+  animation-delay: 120ms;
+}
+.stagger > *:nth-child(4) {
+  animation-delay: 180ms;
+}
+.stagger > *:nth-child(5) {
+  animation-delay: 240ms;
+}
+.stagger > *:nth-child(n + 6) {
+  animation-delay: 300ms;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
 }

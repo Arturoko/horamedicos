@@ -16,10 +16,10 @@ export function WeekNav({
 }) {
   const prev = addDays(start, -7);
   const canPrev = !min || prev >= min;
-  const link = "rounded-md border border-slate-300 px-3 py-1.5 text-sm font-medium text-slate-700 hover:bg-slate-50";
+  const link = "btn btn-secondary btn-sm";
   return (
     <div className="flex flex-wrap items-center justify-between gap-3">
-      <p className="font-medium text-slate-800">Semana del {weekLabel(start)}</p>
+      <p className="font-semibold text-slate-800">Semana del {weekLabel(start)}</p>
       <div className="flex gap-2">
         {canPrev ? (
           <Link href={`${basePath}?semana=${prev}`} className={link} scroll={false} aria-label="Semana anterior">
@@ -55,7 +55,7 @@ export function WeekGrid({
 }) {
   return (
     <div className="-mx-4 overflow-x-auto px-4 sm:mx-0 sm:px-0">
-      <div className="grid min-w-[700px] grid-cols-7 overflow-hidden rounded-xl border border-slate-200 bg-white">
+      <div className="card grid min-w-[700px] grid-cols-7 overflow-hidden">
         {weekDays(start).map((day) => {
           const h = dayHeader(day);
           const past = day < today;

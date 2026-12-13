@@ -16,7 +16,7 @@ export default function AdminPage({ searchParams }: PageProps<"/panel/admin">) {
         <Link href="/panel" className="text-sm text-teal-700">
           ← Panel
         </Link>
-        <h1 className="mt-2 text-2xl font-bold">Clínicas de Hora Médico</h1>
+        <h1 className="page-title mt-2">Clínicas de Hora Médico</h1>
       </div>
       <Suspense fallback={<p className="text-slate-500">Cargando…</p>}>
         <Flash searchParams={searchParams} />
@@ -78,7 +78,7 @@ async function Admin() {
         <SectionTitle>Clínicas ({data?.length ?? 0})</SectionTitle>
         <ul className="mt-3 space-y-3">
           {data?.map((c) => (
-            <li key={c.id} className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-slate-200 bg-white p-4">
+            <li key={c.id} className="card flex flex-wrap items-center justify-between gap-3 p-4 transition hover:border-teal-200">
               <div>
                 <p className="font-semibold">
                   {c.name} {!c.active && <span className="text-sm font-normal text-slate-500">(oculta)</span>}

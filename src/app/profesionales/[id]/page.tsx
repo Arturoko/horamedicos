@@ -52,7 +52,7 @@ async function ProfessionalSlots({
         <Link
           key={s.id}
           href={`/reservar/${s.id}`}
-          className="rounded-md border border-teal-600 px-1 py-1 text-center text-sm font-medium tabular-nums text-teal-700 hover:bg-teal-600 hover:text-white"
+          className="slot"
           title={`Reservar ${formatDateTime(s.starts_at)}`}
         >
           {formatTime(s.starts_at)}
@@ -65,7 +65,7 @@ async function ProfessionalSlots({
 
   return (
     <>
-      <h1 className="mt-3 text-2xl font-bold">{pro.full_name}</h1>
+      <h1 className="page-title mt-3">{pro.full_name}</h1>
       <p className="text-teal-700">
         {pro.specialty?.name}
         {pro.clinic && (

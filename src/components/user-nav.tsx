@@ -10,12 +10,12 @@ export async function UserNav() {
   if (!user) {
     return (
       <>
-        <Link href="/ingresar" className="hover:text-teal-700">
+        <Link href="/ingresar" className="nav-link">
           Ingresar
         </Link>
         <Link
           href="/registro"
-          className="rounded-md bg-teal-600 px-3 py-1.5 font-medium text-white hover:bg-teal-700"
+          className="btn btn-primary btn-sm"
         >
           Crear cuenta
         </Link>
@@ -29,15 +29,15 @@ export async function UserNav() {
   return (
     <>
       {hasAnyRole(roles) && (
-        <Link href="/panel" className="font-medium text-teal-700 hover:text-teal-800">
+        <Link href="/panel" className="btn btn-secondary btn-sm">
           Panel
         </Link>
       )}
-      <Link href="/mis-horas" className="hover:text-teal-700">
+      <Link href="/mis-horas" className="nav-link">
         Mis horas
       </Link>
       <form action={signOut}>
-        <button type="submit" className="text-slate-500 hover:text-slate-800">
+        <button type="submit" className="cursor-pointer rounded-lg px-2 py-1.5 text-slate-500 transition-colors hover:bg-slate-100 hover:text-slate-800">
           Salir
         </button>
       </form>

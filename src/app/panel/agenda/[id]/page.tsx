@@ -125,9 +125,9 @@ async function Agenda({
             key={s.id}
             href={`#hora-${s.id}`}
             title={appt ? appt.patient?.full_name ?? "Reservada" : "Libre"}
-            className={`rounded-md px-1.5 py-1 text-xs leading-tight ${
+            className={`rounded-lg px-1.5 py-1 text-xs leading-tight transition-all duration-200 hover:-translate-y-0.5 hover:shadow-md ${
               appt
-                ? "bg-teal-600 text-white hover:bg-teal-700"
+                ? "bg-gradient-to-br from-teal-500 to-teal-700 text-white shadow-sm shadow-teal-700/20"
                 : "border border-emerald-300 bg-emerald-50 text-emerald-800 hover:bg-emerald-100"
             } ${past ? "opacity-50" : ""}`}
           >
@@ -142,7 +142,7 @@ async function Agenda({
   return (
     <>
       <div>
-        <h1 className="text-2xl font-bold">{isSelf ? "Mi agenda" : `Agenda de ${pro.full_name}`}</h1>
+        <h1 className="page-title">{isSelf ? "Mi agenda" : `Agenda de ${pro.full_name}`}</h1>
         <p className="text-sm text-slate-500">
           {pro.full_name} · {pro.specialty?.name} · {pro.clinic?.name}
         </p>
@@ -156,7 +156,7 @@ async function Agenda({
           <p className="text-sm text-slate-500">
             {slots.length} horas esta semana, {booked} reservadas.{" "}
             <span className="inline-flex items-center gap-1">
-              <span className="inline-block size-3 rounded bg-teal-600" /> reservada
+              <span className="inline-block size-3 rounded bg-gradient-to-br from-teal-500 to-teal-700" /> reservada
             </span>{" "}
             <span className="inline-flex items-center gap-1">
               <span className="inline-block size-3 rounded border border-emerald-300 bg-emerald-50" /> libre
@@ -228,7 +228,7 @@ async function Agenda({
                           <form action={deleteSlot}>
                             <input type="hidden" name="professional_id" value={id} />
                             <input type="hidden" name="slot_id" value={s.id} />
-                            <button className="text-sm text-slate-500 hover:text-red-700">Borrar</button>
+                            <button className="cursor-pointer rounded-lg px-2 py-1 text-sm text-slate-500 transition-colors hover:bg-red-50 hover:text-red-700">Borrar</button>
                           </form>
                         )}
                       </li>
@@ -253,7 +253,7 @@ async function Agenda({
               href={feed.google}
               target="_blank"
               rel="noopener noreferrer"
-              className="rounded-md bg-teal-600 px-4 py-2 text-sm font-semibold text-white hover:bg-teal-700"
+              className="btn btn-primary"
             >
               Agregar a Google Calendar
             </a>

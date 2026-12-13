@@ -10,7 +10,8 @@ export const metadata = { title: "Panel · Hora Médico" };
 export default function PanelPage() {
   return (
     <div>
-      <h1 className="text-2xl font-bold">Panel de gestión</h1>
+      <p className="eyebrow">Gestión</p>
+      <h1 className="page-title mt-1">Panel de gestión</h1>
       <Suspense fallback={<p className="mt-6 text-slate-500">Cargando…</p>}>
         <PanelHome />
       </Suspense>
@@ -35,33 +36,33 @@ async function PanelHome() {
   }
 
   return (
-    <div className="mt-6 grid gap-4 sm:grid-cols-2">
+    <div className="stagger mt-6 grid gap-5 sm:grid-cols-2">
       {roles.professional && (
-        <Card>
-          <p className="text-sm font-medium text-teal-700">Médico</p>
+        <Card className="card-hover">
+          <p className="eyebrow">Médico</p>
           <h2 className="mt-1 font-semibold">{roles.professional.full_name}</h2>
           <p className="mt-1 text-sm text-slate-600">Abre o bloquea horas y revisa a tus pacientes.</p>
-          <Link href={`/panel/agenda/${roles.professional.id}`} className="mt-3 inline-block font-medium text-teal-700">
+          <Link href={`/panel/agenda/${roles.professional.id}`} className="btn btn-primary btn-sm mt-4">
             Mi agenda →
           </Link>
         </Card>
       )}
       {roles.clinics.map((c) => (
-        <Card key={c.id}>
-          <p className="text-sm font-medium text-teal-700">Clínica</p>
+        <Card key={c.id} className="card-hover">
+          <p className="eyebrow">Clínica</p>
           <h2 className="mt-1 font-semibold">{c.name}</h2>
           <p className="mt-1 text-sm text-slate-600">Médicos, especialidades y agendas.</p>
-          <Link href={`/panel/clinica/${c.id}`} className="mt-3 inline-block font-medium text-teal-700">
+          <Link href={`/panel/clinica/${c.id}`} className="btn btn-primary btn-sm mt-4">
             Gestionar →
           </Link>
         </Card>
       ))}
       {roles.platform_admin && (
-        <Card>
-          <p className="text-sm font-medium text-teal-700">Administración</p>
+        <Card className="card-hover">
+          <p className="eyebrow">Administración</p>
           <h2 className="mt-1 font-semibold">Hora Médico</h2>
           <p className="mt-1 text-sm text-slate-600">Crea clínicas y asigna a sus administradores.</p>
-          <Link href="/panel/admin" className="mt-3 inline-block font-medium text-teal-700">
+          <Link href="/panel/admin" className="btn btn-primary btn-sm mt-4">
             Clínicas →
           </Link>
         </Card>

@@ -11,7 +11,7 @@ export const metadata = { title: "Confirmar reserva · Hora Médico" };
 export default function ReservarPage({ params }: PageProps<"/reservar/[slotId]">) {
   return (
     <div className="mx-auto max-w-md">
-      <h1 className="mb-4 text-2xl font-bold">Confirmar reserva</h1>
+      <h1 className="page-title mb-6">Confirmar reserva</h1>
       <Suspense fallback={<p className="text-slate-500">Cargando…</p>}>
         <Booking params={params} />
       </Suspense>

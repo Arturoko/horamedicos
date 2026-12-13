@@ -91,7 +91,7 @@ async function ClinicPanel({ params }: { params: Promise<{ id: string }> }) {
     <>
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h1 className="text-2xl font-bold">{clinic.name}</h1>
+          <h1 className="page-title">{clinic.name}</h1>
           <p className="text-sm text-slate-500">
             {clinic.active ? (
               <Link href={`/clinicas/${clinic.slug}`} className="text-teal-700">
