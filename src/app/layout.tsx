@@ -3,6 +3,7 @@ import { Geist, Geist_Mono } from "next/font/google";
 import { Suspense } from "react";
 import Link from "next/link";
 import { UserNav } from "@/components/user-nav";
+import { Logo } from "@/components/logo";
 import "./globals.css";
 
 const geistSans = Geist({ variable: "--font-geist-sans", subsets: ["latin"] });
@@ -19,8 +20,8 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       <body className="min-h-full flex flex-col font-sans">
         <header className="border-b border-slate-200 bg-white">
           <nav className="mx-auto flex max-w-5xl items-center justify-between gap-4 px-4 py-3">
-            <Link href="/" className="text-lg font-semibold text-teal-700">
-              Hora Médico
+            <Link href="/" aria-label="Hora Médico, inicio">
+              <Logo />
             </Link>
             <div className="flex items-center gap-4 text-sm">
               <Link href="/profesionales" className="hover:text-teal-700">
