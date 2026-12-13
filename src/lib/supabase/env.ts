@@ -12,10 +12,17 @@ export function supabaseEnv() {
   return { url, key };
 }
 
+/** Dominio principal del sitio en producción. */
+const PRODUCTION_URL = "https://horamedicos.cl";
+
 export function siteUrl() {
   const vercel = process.env.VERCEL_PROJECT_PRODUCTION_URL;
   const url =
     process.env.NEXT_PUBLIC_SITE_URL ??
-    (vercel ? `https://${vercel}` : "http://localhost:3000");
+    (process.env.VERCEL_ENV === "production"
+      ? PRODUCTION_URL
+      : vercel
+        ? `https://${vercel}`
+        : "http://localhost:3000");
   return url.replace(/\/$/, "");
 }
