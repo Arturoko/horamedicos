@@ -1,11 +1,11 @@
 -- Datos de ejemplo: 3 profesionales y horas de 30 minutos,
 -- de lunes a viernes de 9:00 a 13:00 (hora de Chile), durante las próximas 2 semanas.
--- Puedes borrarlos y cargar tus profesionales reales desde el panel de Supabase.
+-- Para borrarlos: delete from public.professionals where bio like 'Ejemplo:%';
 
 insert into public.professionals (full_name, specialty, bio) values
-  ('Dra. Camila Rojas', 'Medicina general', 'Atención de adultos y control preventivo.'),
-  ('Dr. Matías Fuentes', 'Pediatría', 'Control de niño sano y consultas pediátricas.'),
-  ('Dra. Valentina Soto', 'Ginecología', 'Control ginecológico y salud de la mujer.');
+  ('Dra. Camila Rojas', 'Medicina general', 'Ejemplo: atención de adultos y control preventivo.'),
+  ('Dr. Matías Fuentes', 'Pediatría', 'Ejemplo: control de niño sano y consultas pediátricas.'),
+  ('Dra. Valentina Soto', 'Ginecología', 'Ejemplo: control ginecológico y salud de la mujer.');
 
 insert into public.slots (professional_id, starts_at, ends_at)
 select p.id,

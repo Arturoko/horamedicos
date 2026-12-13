@@ -189,3 +189,11 @@ revoke execute on function public.cancel_appointment(uuid) from public, anon;
 grant execute on function public.book_slot(uuid, text, text) to authenticated;
 grant execute on function public.cancel_appointment(uuid) to authenticated;
 grant execute on function public.available_slots(uuid) to anon, authenticated;
+
+-- Permisos de la API (los proyectos nuevos de Supabase no los dan por defecto).
+-- RLS sigue filtrando qué filas ve cada uno.
+grant usage on schema public to anon, authenticated, service_role;
+grant select on public.professionals, public.slots to anon, authenticated;
+grant select, update on public.profiles to authenticated;
+grant select on public.appointments to authenticated;
+grant all on public.profiles, public.professionals, public.slots, public.appointments to service_role;
