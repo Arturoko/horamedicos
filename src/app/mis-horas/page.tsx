@@ -1,0 +1,94 @@
+import { Suspense } from "react";
+import Link from "next/link";
+import { redirect } from "next/navigation";
+import { createClient } from "@/lib/supabase/server";
+import { formatDateTime } from "@/lib/format";
+import { splitAppointments, type AppointmentRow } from "@/lib/types";
+import { Notice } from "@/components/ui";
+import { cancelAppointment } from "./actions";
+
+export const metadata = { title: "Mis horas · Hora Médico" };
+
+export default function MisHorasPage({ searchParams }: PageProps<"/mis-horas">) {
+  return (
+    <div>
+      <h1 className="text-2xl font-bold">Mis horas</h1>
+      <Suspense fallback={<p className="mt-6 text-slate-500">Cargando tus reservas…</p>}>
+        <Appointments searchParams={searchParams} />
+      </Suspense>
+    </div>
+  );
+}
+
+async function Appointments({
+  searchParams,
+}: {
+  searchParams: Promise<Record<string, string | string[] | undefined>>;
+}) {
+  const { reservada } = await searchParams;
+  const supabase = await createClient();
+  const { data: auth } = await supabase.auth.getUser();
+  if (!auth.user) redirect("/ingresar?next=/mis-horas");
+
+  const { data } = await supabase
+    .from("appointments")
+    .select(
+      "id, status, prevision, notes, slot:slots(id, professional_id, starts_at, ends_at, professional:professionals(full_name, specialty))",
+    )
+    .order("created_at", { ascending: false })
+    .returns<AppointmentRow[]>();
+
+  const { upcoming, past } = splitAppointments(data ?? []);
+
+  return (
+    <div className="mt-6 space-y-8">
+      {reservada && <Notice tone="ok">Tu hora quedó reservada.</Notice>}
+
+      <section>
+        <h2 className="text-lg font-semibold">Próximas</h2>
+        {upcoming.length === 0 ? (
+          <p className="mt-2 text-slate-500">
+            No tienes horas reservadas.{" "}
+            <Link href="/profesionales" className="font-medium text-teal-700">
+              Reserva una
+            </Link>
+          </p>
+        ) : (
+          <ul className="mt-3 space-y-3">
+            {upcoming.map((a) => (
+              <li key={a.id} className="flex items-center justify-between gap-4 rounded-xl border border-slate-200 bg-white p-4">
+                <div>
+                  <p className="font-semibold">{a.slot!.professional?.full_name}</p>
+                  <p className="text-sm text-slate-600">
+                    {a.slot!.professional?.specialty} · <span className="capitalize">{formatDateTime(a.slot!.starts_at)}</span>
+                  </p>
+                  {a.prevision && <p className="text-xs text-slate-500">{a.prevision}</p>}
+                </div>
+                <form action={cancelAppointment}>
+                  <input type="hidden" name="appointment_id" value={a.id} />
+                  <button type="submit" className="text-sm font-medium text-red-700 hover:underline">
+                    Cancelar
+                  </button>
+                </form>
+              </li>
+            ))}
+          </ul>
+        )}
+      </section>
+
+      {past.length > 0 && (
+        <section>
+          <h2 className="text-lg font-semibold">Anteriores y canceladas</h2>
+          <ul className="mt-3 space-y-2 text-sm text-slate-600">
+            {past.map((a) => (
+              <li key={a.id}>
+                {a.slot!.professional?.full_name} · <span className="capitalize">{formatDateTime(a.slot!.starts_at)}</span>
+                {a.status === "cancelled" && " · cancelada"}
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
+    </div>
+  );
+}
