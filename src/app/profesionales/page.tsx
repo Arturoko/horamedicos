@@ -51,7 +51,7 @@ async function ProfessionalList({
   return (
     <>
       <form className="card mt-6 flex flex-wrap items-end gap-3 p-4">
-        <label className="text-sm font-medium text-slate-700">
+        <label className="flex flex-col text-sm font-medium text-slate-700">
           Especialidad
           <select name="especialidad" defaultValue={especialidad} className={`${inputClass} w-56`}>
             <option value="">Todas</option>
@@ -62,7 +62,7 @@ async function ProfessionalList({
             ))}
           </select>
         </label>
-        <label className="text-sm font-medium text-slate-700">
+        <label className="flex flex-col text-sm font-medium text-slate-700">
           Clínica
           <select name="clinica" defaultValue={clinica} className={`${inputClass} w-56`}>
             <option value="">Todas</option>
