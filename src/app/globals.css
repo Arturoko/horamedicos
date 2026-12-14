@@ -133,6 +133,11 @@ body {
       active:scale-95;
   }
 
+  .slot-taken {
+    @apply cursor-not-allowed rounded-lg border border-slate-200 bg-slate-100 px-1 py-1 text-center text-sm font-semibold text-slate-400 tabular-nums
+      select-none;
+  }
+
   .eyebrow {
     @apply text-xs font-semibold tracking-[0.14em] text-teal-700 uppercase;
   }

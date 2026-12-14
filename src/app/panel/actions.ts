@@ -245,3 +245,70 @@ export async function resetCalendarLink(fd: FormData) {
     error ? "No se pudo cambiar el enlace." : "Enlace cambiado. El anterior dejó de funcionar; vuelve a agregar el nuevo.",
   );
 }
+
+// Bloqueos y reservas hechas por la consulta ---------------------------------------
+
+function agendaBack(fd: FormData, kind: "ok" | "error", msg: string): never {
+  const id = str(fd, "professional_id");
+  const semana = str(fd, "semana");
+  const path = `/panel/agenda/${id}`;
+  revalidatePath(path);
+  const week = /^\d{4}-\d{2}-\d{2}$/.test(semana) ? `semana=${semana}&` : "";
+  redirect(`${path}?${week}${kind}=${encodeURIComponent(msg)}`);
+}
+
+export async function setSlotBlocked(fd: FormData) {
+  const blocked = str(fd, "blocked") === "true";
+  const supabase = await createClient();
+  const { data, error } = await supabase.rpc("set_slots_blocked", {
+    p_professional_id: str(fd, "professional_id"),
+    p_slot_ids: [str(fd, "slot_id")],
+    p_blocked: blocked,
+    p_reason: str(fd, "reason") || null,
+  });
+  if (error || !data) agendaBack(fd, "error", "No se pudo cambiar (puede tener una reserva).");
+  agendaBack(fd, "ok", blocked ? "Hora bloqueada. Los pacientes la verán como ocupada." : "Hora desbloqueada.");
+}
+
+export async function setRangeBlocked(fd: FormData) {
+  const blocked = str(fd, "intent") !== "unblock";
+  const from = str(fd, "from");
+  const to = str(fd, "to") || from;
+  if (!from) agendaBack(fd, "error", "Elige desde qué día.");
+  const supabase = await createClient();
+  const { data, error } = await supabase.rpc("set_range_blocked", {
+    p_professional_id: str(fd, "professional_id"),
+    p_from: from,
+    p_to: to,
+    p_blocked: blocked,
+    p_reason: str(fd, "reason") || null,
+  });
+  if (error) agendaBack(fd, "error", error.message || "No se pudo cambiar el rango.");
+  const n = Number(data ?? 0);
+  if (blocked) {
+    agendaBack(
+      fd,
+      "ok",
+      n === 0
+        ? "No había horas libres para bloquear en esas fechas. Las horas con reserva no se bloquean."
+        : `Se bloquearon ${n} horas. Las que ya tenían reserva siguen igual.`,
+    );
+  }
+  agendaBack(fd, "ok", n === 0 ? "No había horas bloqueadas en esas fechas." : `Se desbloquearon ${n} horas.`);
+}
+
+export async function staffBook(fd: FormData) {
+  const name = str(fd, "name");
+  if (!name) agendaBack(fd, "error", "Escribe el nombre del paciente.");
+  const supabase = await createClient();
+  const { error } = await supabase.rpc("staff_book_slot", {
+    p_slot_id: str(fd, "slot_id"),
+    p_name: name,
+    p_phone: str(fd, "phone") || null,
+    p_rut: str(fd, "rut") || null,
+    p_prevision: str(fd, "prevision") || null,
+    p_notes: str(fd, "notes") || null,
+  });
+  if (error) agendaBack(fd, "error", error.message || "No se pudo agendar.");
+  agendaBack(fd, "ok", `${name} quedó agendado.`);
+}

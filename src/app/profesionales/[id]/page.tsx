@@ -4,7 +4,9 @@ import { notFound } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { dayKey, formatDateTime, formatTime } from "@/lib/format";
 import { groupByDay, isDayKey, todayKey, weekStart } from "@/lib/calendar";
-import { PROFESSIONAL_SELECT, type Professional, type Slot } from "@/lib/types";
+import { PROFESSIONAL_SELECT, type Professional } from "@/lib/types";
+
+type BoardSlot = { id: string; starts_at: string; ends_at: string; available: boolean };
 import { WeekGrid, WeekNav } from "@/components/week-calendar";
 
 export default function ProfesionalPage({ params, searchParams }: PageProps<"/profesionales/[id]">) {
@@ -37,30 +39,38 @@ async function ProfessionalSlots({
     .maybeSingle<Professional>();
   if (!pro) notFound();
 
-  const { data } = await supabase.rpc("available_slots", { p_professional_id: id });
-  const slots = (data ?? []) as Slot[];
+  const { data } = await supabase.rpc("slot_board", { p_professional_id: id });
+  const board = (data ?? []) as BoardSlot[];
+  const slots = board.filter((s) => s.available);
 
   const today = todayKey();
-  const first = slots[0] ? dayKey(slots[0].starts_at) : today;
+  const first = slots[0] ? dayKey(slots[0].starts_at) : board[0] ? dayKey(board[0].starts_at) : today;
   const start = weekStart(isDayKey(sp.semana) ? sp.semana : first);
-  const byDay = groupByDay(slots);
+  const byDay = groupByDay(board);
   const cells = new Map<string, React.ReactNode[]>();
   for (const [day, list] of byDay) {
     cells.set(
       day,
-      list.map((s) => (
-        <Link
-          key={s.id}
-          href={`/reservar/${s.id}`}
-          className="slot"
-          title={`Reservar ${formatDateTime(s.starts_at)}`}
-        >
-          {formatTime(s.starts_at)}
-        </Link>
-      )),
+      list.map((s) =>
+        s.available ? (
+          <Link
+            key={s.id}
+            href={`/reservar/${s.id}`}
+            className="slot"
+            title={`Reservar ${formatDateTime(s.starts_at)}`}
+          >
+            {formatTime(s.starts_at)}
+          </Link>
+        ) : (
+          <span key={s.id} className="slot-taken" title="Hora ocupada" aria-label={`${formatTime(s.starts_at)}, ocupada`}>
+            <span className="line-through">{formatTime(s.starts_at)}</span>
+            <span className="block text-[10px] font-medium no-underline">Ocupado</span>
+          </span>
+        ),
+      ),
     );
   }
-  const inWeek = [...byDay.keys()].some((d) => weekStart(d) === start);
+  const inWeek = slots.some((s) => weekStart(dayKey(s.starts_at)) === start);
   const next = slots.find((s) => dayKey(s.starts_at) >= start);
 
   return (
@@ -80,7 +90,7 @@ async function ProfessionalSlots({
       {pro.bio && <p className="mt-2 max-w-2xl text-slate-600">{pro.bio}</p>}
 
       <h2 className="mt-8 text-lg font-semibold">Horas disponibles</h2>
-      {slots.length === 0 ? (
+      {board.length === 0 ? (
         <p className="mt-2 text-slate-500">No quedan horas libres por ahora.</p>
       ) : (
         <div className="mt-3 space-y-3">
@@ -105,7 +115,9 @@ async function ProfessionalSlots({
               )}
             </p>
           )}
-          <p className="text-xs text-slate-500">Horas en hora de Chile. Toca una para reservarla.</p>
+          <p className="text-xs text-slate-500">
+            Horas en hora de Chile. Toca una hora libre para reservarla; las tachadas ya están ocupadas.
+          </p>
         </div>
       )}
     </>

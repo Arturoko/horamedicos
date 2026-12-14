@@ -9,7 +9,18 @@ import { WeekGrid, WeekNav } from "@/components/week-calendar";
 import { Button, Card, Field, inputClass } from "@/components/ui";
 import { Flash, NoAccess, SectionTitle, dangerLink, smallButton } from "@/components/panel";
 import { siteUrl } from "@/lib/supabase/env";
-import { createSlots, deleteFreeSlotsDay, deleteSlot, resetCalendarLink, staffCancel, updateMyBio } from "../../actions";
+import {
+  createSlots,
+  deleteFreeSlotsDay,
+  deleteSlot,
+  resetCalendarLink,
+  setRangeBlocked,
+  setSlotBlocked,
+  staffBook,
+  staffCancel,
+  updateMyBio,
+} from "../../actions";
+import { PREVISIONES } from "@/lib/prevision";
 
 export const metadata = { title: "Agenda · Panel · HoraMédicos" };
 
@@ -37,18 +48,34 @@ export default function AgendaPage({ params, searchParams }: PageProps<"/panel/a
   );
 }
 
+type Appt = {
+  id: string;
+  status: "confirmed" | "cancelled";
+  prevision: string | null;
+  notes: string | null;
+  manual_name: string | null;
+  manual_phone: string | null;
+  manual_rut: string | null;
+  patient: { full_name: string | null; phone: string | null; rut: string | null } | null;
+};
+
 type SlotRow = {
   id: string;
   starts_at: string;
   ends_at: string;
-  appointments: {
-    id: string;
-    status: "confirmed" | "cancelled";
-    prevision: string | null;
-    notes: string | null;
-    patient: { full_name: string | null; phone: string | null; rut: string | null } | null;
-  }[];
+  blocked: boolean;
+  block_reason: string | null;
+  appointments: Appt[];
 };
+
+function patientOf(a: Appt) {
+  return {
+    name: a.patient?.full_name ?? a.manual_name ?? "Paciente",
+    phone: a.patient?.phone ?? a.manual_phone,
+    rut: a.patient?.rut ?? a.manual_rut,
+    manual: !a.patient && Boolean(a.manual_name),
+  };
+}
 
 function chileToday(offsetDays = 0) {
   const d = new Date(Date.now() + offsetDays * 86_400_000);
@@ -95,7 +122,7 @@ async function Agenda({
   const { data: rawSlots } = await supabase
     .from("slots")
     .select(
-      "id, starts_at, ends_at, appointments(id, status, prevision, notes, patient:profiles(full_name, phone, rut))",
+      "id, starts_at, ends_at, blocked, block_reason, appointments(id, status, prevision, notes, manual_name, manual_phone, manual_rut, patient:profiles(full_name, phone, rut))",
     )
     .eq("professional_id", id)
     .gte("starts_at", from)
@@ -110,6 +137,7 @@ async function Agenda({
   const days = groupByDay(slots);
   const confirmed = (s: SlotRow) => s.appointments.find((a) => a.status === "confirmed");
   const booked = slots.filter(confirmed).length;
+  const blockedCount = slots.filter((s) => s.blocked && !confirmed(s)).length;
   const now = new Date().toISOString();
   const where = pro.clinic ? [pro.clinic.name, pro.clinic.address, pro.clinic.commune].filter(Boolean).join(", ") : undefined;
 
@@ -120,19 +148,24 @@ async function Agenda({
       list.map((s) => {
         const appt = confirmed(s);
         const past = s.starts_at < now;
+        const label = appt ? patientOf(appt).name : s.blocked ? "Bloqueada" : "Libre";
         return (
           <a
             key={s.id}
             href={`#hora-${s.id}`}
-            title={appt ? appt.patient?.full_name ?? "Reservada" : "Libre"}
+            title={appt ? label : s.blocked ? `Bloqueada${s.block_reason ? `: ${s.block_reason}` : ""}` : "Libre: toca para agendar o bloquear"}
             className={`rounded-lg px-1.5 py-1 text-xs leading-tight transition-all duration-200 hover:-translate-y-0.5 hover:shadow-md ${
               appt
                 ? "bg-gradient-to-br from-teal-500 to-teal-700 text-white shadow-sm shadow-teal-700/20"
-                : "border border-emerald-300 bg-emerald-50 text-emerald-800 hover:bg-emerald-100"
+                : s.blocked
+                  ? "border border-slate-300 bg-slate-100 text-slate-500"
+                  : "border border-emerald-300 bg-emerald-50 text-emerald-800 hover:bg-emerald-100"
             } ${past ? "opacity-50" : ""}`}
           >
-            <span className="font-semibold tabular-nums">{formatTime(s.starts_at)}</span>
-            <span className="block truncate">{appt ? appt.patient?.full_name ?? "Reservada" : "Libre"}</span>
+            <span className={`font-semibold tabular-nums ${s.blocked && !appt ? "line-through" : ""}`}>
+              {formatTime(s.starts_at)}
+            </span>
+            <span className="block truncate">{label}</span>
           </a>
         );
       }),
@@ -154,12 +187,16 @@ async function Agenda({
           <WeekNav start={start} basePath={`/panel/agenda/${id}`} today={today} />
           <WeekGrid start={start} today={today} cells={cells} />
           <p className="text-sm text-slate-500">
-            {slots.length} horas esta semana, {booked} reservadas.{" "}
+            {slots.length} horas esta semana, {booked} reservadas
+            {blockedCount > 0 && `, ${blockedCount} bloqueadas`}.{" "}
             <span className="inline-flex items-center gap-1">
               <span className="inline-block size-3 rounded bg-gradient-to-br from-teal-500 to-teal-700" /> reservada
             </span>{" "}
             <span className="inline-flex items-center gap-1">
               <span className="inline-block size-3 rounded border border-emerald-300 bg-emerald-50" /> libre
+            </span>{" "}
+            <span className="inline-flex items-center gap-1">
+              <span className="inline-block size-3 rounded border border-slate-300 bg-slate-100" /> bloqueada
             </span>
           </p>
         </div>
@@ -169,10 +206,21 @@ async function Agenda({
         <div className="mt-6 space-y-5">
           {[...days.entries()].map(([day, list]) => {
             const free = list.filter((s) => !confirmed(s)).length;
+            const openSlots = list.filter((s) => !confirmed(s) && !s.blocked && s.starts_at > now);
             return (
               <div key={day}>
                 <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-1">
                   <h3 className="font-semibold capitalize">{formatDay(list[0].starts_at)}</h3>
+                  <div className="flex flex-wrap gap-2">
+                  {openSlots.length > 0 && (
+                    <form action={setRangeBlocked}>
+                      <input type="hidden" name="professional_id" value={id} />
+                      <input type="hidden" name="semana" value={start} />
+                      <input type="hidden" name="from" value={day} />
+                      <input type="hidden" name="to" value={day} />
+                      <button className={smallButton}>Bloquear el día</button>
+                    </form>
+                  )}
                   {free > 0 && (
                     <form action={deleteFreeSlotsDay}>
                       <input type="hidden" name="professional_id" value={id} />
@@ -180,56 +228,131 @@ async function Agenda({
                       <button className={dangerLink}>Borrar las {free} horas libres del día</button>
                     </form>
                   )}
+                  </div>
                 </div>
                 <ul className="mt-2 space-y-1.5">
                   {list.map((s) => {
                     const appt = confirmed(s);
+                    const past = s.starts_at < now;
+                    const who = appt ? patientOf(appt) : null;
+                    const hidden = (
+                      <>
+                        <input type="hidden" name="professional_id" value={id} />
+                        <input type="hidden" name="slot_id" value={s.id} />
+                        <input type="hidden" name="semana" value={start} />
+                      </>
+                    );
                     return (
                       <li
                         key={s.id}
                         id={`hora-${s.id}`}
-                        className="flex scroll-mt-20 flex-wrap items-center justify-between gap-2 text-sm target:rounded target:bg-amber-50"
+                        className="scroll-mt-20 rounded-lg px-1 py-0.5 text-sm target:bg-amber-50 target:ring-2 target:ring-amber-200"
                       >
-                        <span>
-                          <span className="font-medium tabular-nums">{formatTime(s.starts_at)}</span>{" "}
-                          {appt ? (
-                            <span className="text-slate-800">
-                              · Reservada: {appt.patient?.full_name ?? "Paciente"}
-                              {appt.patient?.phone && ` · ${appt.patient.phone}`}
-                              {appt.prevision && ` · ${appt.prevision}`}
-                              {appt.notes && <span className="block pl-12 text-slate-500">“{appt.notes}”</span>}
-                              <a
-                                href={googleCalendarUrl({
-                                  uid: `cita-${appt.id}`,
-                                  title: `Paciente: ${appt.patient?.full_name ?? "reserva"}`,
-                                  start: s.starts_at,
-                                  end: s.ends_at,
-                                  location: where,
-                                  details: `Reserva en HoraMédicos${appt.prevision ? ` · ${appt.prevision}` : ""}`,
-                                })}
-                                target="_blank"
-                                rel="noopener noreferrer"
-                                className="block pl-12 text-teal-700 hover:underline"
-                              >
-                                Agregar a Google Calendar
-                              </a>
-                            </span>
-                          ) : (
-                            <span className="text-emerald-700">· Libre</span>
-                          )}
-                        </span>
-                        {appt ? (
-                          <form action={staffCancel}>
-                            <input type="hidden" name="professional_id" value={id} />
-                            <input type="hidden" name="appointment_id" value={appt.id} />
-                            <button className={dangerLink}>Cancelar reserva</button>
-                          </form>
-                        ) : (
-                          <form action={deleteSlot}>
-                            <input type="hidden" name="professional_id" value={id} />
-                            <input type="hidden" name="slot_id" value={s.id} />
-                            <button className="cursor-pointer rounded-lg px-2 py-1 text-sm text-slate-500 transition-colors hover:bg-red-50 hover:text-red-700">Borrar</button>
-                          </form>
+                        <div className="flex flex-wrap items-center justify-between gap-2">
+                          <span>
+                            <span className={`font-medium tabular-nums ${s.blocked && !appt ? "text-slate-400 line-through" : ""}`}>
+                              {formatTime(s.starts_at)}
+                            </span>{" "}
+                            {appt && who ? (
+                              <span className="text-slate-800">
+                                · Reservada: {who.name}
+                                {who.manual && <span className="text-slate-500"> (agendado por la consulta)</span>}
+                                {who.rut && ` · RUT ${who.rut}`}
+                                {who.phone && ` · ${who.phone}`}
+                                {appt.prevision && ` · ${appt.prevision}`}
+                              </span>
+                            ) : s.blocked ? (
+                              <span className="text-slate-500">
+                                · Bloqueada{s.block_reason ? `: ${s.block_reason}` : ""}
+                              </span>
+                            ) : (
+                              <span className="text-emerald-700">· Libre</span>
+                            )}
+                          </span>
+                          <span className="flex flex-wrap items-center gap-1">
+                            {appt ? (
+                              <form action={staffCancel}>
+                                <input type="hidden" name="professional_id" value={id} />
+                                <input type="hidden" name="appointment_id" value={appt.id} />
+                                <button className={dangerLink}>Cancelar reserva</button>
+                              </form>
+                            ) : s.blocked ? (
+                              <>
+                                {!past && (
+                                  <form action={setSlotBlocked}>
+                                    {hidden}
+                                    <input type="hidden" name="blocked" value="false" />
+                                    <button className={smallButton}>Desbloquear</button>
+                                  </form>
+                                )}
+                                <form action={deleteSlot}>
+                                  {hidden}
+                                  <button className="cursor-pointer rounded-lg px-2 py-1 text-sm text-slate-500 transition-colors hover:bg-red-50 hover:text-red-700">Borrar</button>
+                                </form>
+                              </>
+                            ) : (
+                              <form action={deleteSlot}>
+                                {hidden}
+                                <button className="cursor-pointer rounded-lg px-2 py-1 text-sm text-slate-500 transition-colors hover:bg-red-50 hover:text-red-700">Borrar</button>
+                              </form>
+                            )}
+                          </span>
+                        </div>
+                        {appt && (
+                          <div className="pl-12">
+                            {appt.notes && <span className="block text-slate-500">“{appt.notes}”</span>}
+                            <a
+                              href={googleCalendarUrl({
+                                uid: `cita-${appt.id}`,
+                                title: `Paciente: ${who?.name ?? "reserva"}`,
+                                start: s.starts_at,
+                                end: s.ends_at,
+                                location: where,
+                                details: `Reserva en HoraMédicos${appt.prevision ? ` · ${appt.prevision}` : ""}`,
+                              })}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              className="block text-teal-700 hover:underline"
+                            >
+                              Agregar a Google Calendar
+                            </a>
+                          </div>
+                        )}
+                        {!appt && !s.blocked && !past && (
+                          <div className="mt-1 grid gap-2 pl-12 sm:grid-cols-2">
+                            <details className="group rounded-lg border border-slate-200 bg-white open:shadow-sm">
+                              <summary className="cursor-pointer list-none px-3 py-1.5 font-medium text-teal-700">
+                                Agendar paciente
+                              </summary>
+                              <form action={staffBook} className="space-y-2 border-t border-slate-100 p-3">
+                                {hidden}
+                                <input name="name" required placeholder="Nombre del paciente" className="input" />
+                                <input name="rut" placeholder="RUT (opcional) ej: 12345678-5" pattern="[0-9]{7,8}-[0-9kK]" title="Sin puntos, con guion y dígito verificador" className="input" />
+                                <input name="phone" type="tel" placeholder="Teléfono (opcional)" className="input" />
+                                <select name="prevision" defaultValue="" className="input">
+                                  <option value="">Previsión (opcional)</option>
+                                  {PREVISIONES.map((p) => (
+                                    <option key={p} value={p}>
+                                      {p}
+                                    </option>
+                                  ))}
+                                </select>
+                                <input name="notes" placeholder="Nota (opcional)" className="input" />
+                                <Button type="submit">Agendar a esta hora</Button>
+                              </form>
+                            </details>
+                            <details className="group rounded-lg border border-slate-200 bg-white open:shadow-sm">
+                              <summary className="cursor-pointer list-none px-3 py-1.5 font-medium text-slate-700">
+                                Bloquear hora
+                              </summary>
+                              <form action={setSlotBlocked} className="space-y-2 border-t border-slate-100 p-3">
+                                {hidden}
+                                <input type="hidden" name="blocked" value="true" />
+                                <input name="reason" placeholder="Motivo (opcional, solo tú lo ves)" className="input" />
+                                <Button type="submit">Bloquear</Button>
+                              </form>
+                            </details>
+                          </div>
                         )}
                       </li>
                     );
@@ -239,6 +362,37 @@ async function Agenda({
             );
           })}
         </div>
+      </Card>
+
+      <Card>
+        <SectionTitle>Bloquear días</SectionTitle>
+        <p className="mt-1 text-sm text-slate-500">
+          Para vacaciones o días en que no atiendes. Las horas libres de esas fechas quedan bloqueadas y los
+          pacientes las ven como ocupadas. Las que ya tienen reserva no cambian.
+        </p>
+        <form action={setRangeBlocked} className="mt-4 grid gap-4 sm:grid-cols-2">
+          <input type="hidden" name="professional_id" value={id} />
+          <input type="hidden" name="semana" value={start} />
+          <Field label="Desde">
+            <input type="date" name="from" required defaultValue={chileToday(0)} className={inputClass} />
+          </Field>
+          <Field label="Hasta">
+            <input type="date" name="to" required defaultValue={chileToday(0)} className={inputClass} />
+          </Field>
+          <div className="sm:col-span-2">
+            <Field label="Motivo (opcional, solo lo ve la consulta)">
+              <input name="reason" placeholder="Vacaciones, congreso, licencia…" className={inputClass} />
+            </Field>
+          </div>
+          <div className="flex flex-wrap gap-3 sm:col-span-2">
+            <Button type="submit" name="intent" value="block">
+              Bloquear fechas
+            </Button>
+            <button type="submit" name="intent" value="unblock" className={smallButton}>
+              Desbloquear fechas
+            </button>
+          </div>
+        </form>
       </Card>
 
       {feed && (
