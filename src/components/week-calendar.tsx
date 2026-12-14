@@ -47,11 +47,16 @@ export function WeekGrid({
   today,
   cells,
   empty = "—",
+  dayHref,
+  selectedDay,
 }: {
   start: string;
   today: string;
   cells: Map<string, React.ReactNode[]>;
   empty?: React.ReactNode;
+  /** Si se indica, el encabezado de cada día con horas es un enlace. */
+  dayHref?: (day: string) => string;
+  selectedDay?: string;
 }) {
   return (
     <div className="-mx-4 overflow-x-auto px-4 sm:mx-0 sm:px-0">
@@ -62,14 +67,26 @@ export function WeekGrid({
           const items = cells.get(day) ?? [];
           return (
             <div key={day} className={`border-r border-slate-200 last:border-r-0 ${past ? "bg-slate-50" : ""}`}>
-              <div
-                className={`border-b border-slate-200 px-2 py-2 text-center ${day === today ? "bg-teal-50" : ""}`}
-              >
-                <p className={`text-xs uppercase ${day === today ? "font-semibold text-teal-700" : "text-slate-500"}`}>
-                  {h.weekday}
-                </p>
-                <p className={`text-sm font-semibold ${past ? "text-slate-400" : "text-slate-800"}`}>{h.date}</p>
-              </div>
+              {(() => {
+                const header = (
+                  <>
+                    <p className={`text-xs uppercase ${day === today ? "font-semibold text-teal-700" : "text-slate-500"}`}>
+                      {h.weekday}
+                    </p>
+                    <p className={`text-sm font-semibold ${past ? "text-slate-400" : "text-slate-800"}`}>{h.date}</p>
+                  </>
+                );
+                const cls = `block border-b border-slate-200 px-2 py-2 text-center ${
+                  day === selectedDay ? "bg-amber-50 ring-2 ring-inset ring-amber-300" : day === today ? "bg-teal-50" : ""
+                }`;
+                return dayHref && items.length ? (
+                  <a href={dayHref(day)} className={`${cls} transition-colors hover:bg-slate-100`} title="Ver opciones del día">
+                    {header}
+                  </a>
+                ) : (
+                  <div className={cls}>{header}</div>
+                );
+              })()}
               <div className="flex min-h-28 flex-col gap-1.5 p-1.5">
                 {items.length ? items : <p className="pt-3 text-center text-xs text-slate-300">{empty}</p>}
               </div>

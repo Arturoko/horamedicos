@@ -205,15 +205,13 @@ export async function createSlots(fd: FormData) {
 }
 
 export async function deleteSlot(fd: FormData) {
-  const id = str(fd, "professional_id");
-  const path = `/panel/agenda/${id}`;
   const supabase = await createClient();
   const { error, count } = await supabase
     .from("slots")
     .delete({ count: "exact" })
     .eq("id", str(fd, "slot_id"));
-  back(
-    path,
+  agendaBack(
+    fd,
     error || !count ? "error" : "ok",
     error || !count ? "No se pudo borrar (puede tener una reserva)." : "Hora borrada.",
   );
@@ -221,7 +219,6 @@ export async function deleteSlot(fd: FormData) {
 
 export async function deleteFreeSlotsDay(fd: FormData) {
   const id = str(fd, "professional_id");
-  const path = `/panel/agenda/${id}`;
   const day = str(fd, "day"); // AAAA-MM-DD en hora de Chile
   const supabase = await createClient();
   const { data: slots } = await supabase
@@ -234,19 +231,17 @@ export async function deleteFreeSlotsDay(fd: FormData) {
   const ids = (slots ?? [])
     .filter((s) => dayKey(s.starts_at) === day && !s.appointments.some((a) => a.status === "confirmed"))
     .map((s) => s.id);
-  if (!ids.length) back(path, "error", "No había horas libres ese día.");
+  if (!ids.length) agendaBack(fd, "error", "No había horas libres ese día.");
   const { error, count } = await supabase.from("slots").delete({ count: "exact" }).in("id", ids);
-  back(path, error ? "error" : "ok", error ? "No se pudieron borrar." : `Se borraron ${count ?? 0} horas libres.`);
+  agendaBack(fd, error ? "error" : "ok", error ? "No se pudieron borrar." : `Se borraron ${count ?? 0} horas libres.`);
 }
 
 export async function staffCancel(fd: FormData) {
-  const id = str(fd, "professional_id");
-  const path = `/panel/agenda/${id}`;
   const supabase = await createClient();
   const { error } = await supabase.rpc("staff_cancel_appointment", {
     p_appointment_id: str(fd, "appointment_id"),
   });
-  back(path, error ? "error" : "ok", error ? "No se pudo cancelar la reserva." : "Reserva cancelada. Avísale al paciente.");
+  agendaBack(fd, error ? "error" : "ok", error ? "No se pudo cancelar la reserva." : "Reserva cancelada. Avísale al paciente.");
 }
 
 export async function resetCalendarLink(fd: FormData) {
@@ -268,8 +263,14 @@ function agendaBack(fd: FormData, kind: "ok" | "error", msg: string): never {
   const semana = str(fd, "semana");
   const path = `/panel/agenda/${id}`;
   revalidatePath(path);
-  const week = /^\d{4}-\d{2}-\d{2}$/.test(semana) ? `semana=${semana}&` : "";
-  redirect(`${path}?${week}${kind}=${encodeURIComponent(msg)}`);
+  const q = new URLSearchParams();
+  if (/^\d{4}-\d{2}-\d{2}$/.test(semana)) q.set("semana", semana);
+  const dia = str(fd, "dia");
+  if (/^\d{4}-\d{2}-\d{2}$/.test(dia)) q.set("dia", dia);
+  const hora = str(fd, "hora");
+  if (/^[0-9a-f-]{36}$/i.test(hora)) q.set("hora", hora);
+  q.set(kind, msg);
+  redirect(`${path}?${q.toString()}`);
 }
 
 export async function setSlotBlocked(fd: FormData) {
