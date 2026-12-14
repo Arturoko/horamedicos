@@ -60,6 +60,9 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
               <Link href="/profesionales" className="transition-colors hover:text-teal-700">
                 Profesionales
               </Link>
+              <Link href="/terminos" className="transition-colors hover:text-teal-700">
+                Términos
+              </Link>
               <span className="text-slate-400">horamedicos.cl</span>
             </div>
           </div>
