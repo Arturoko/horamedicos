@@ -27,7 +27,7 @@ async function Appointments({
 }: {
   searchParams: Promise<Record<string, string | string[] | undefined>>;
 }) {
-  const { reservada } = await searchParams;
+  const { reservada, clave } = await searchParams;
   const supabase = await createClient();
   const { data: auth } = await supabase.auth.getUser();
   if (!auth.user) redirect("/ingresar?next=/mis-horas");
@@ -46,6 +46,7 @@ async function Appointments({
   return (
     <div className="mt-6 space-y-8">
       {reservada && <Notice tone="ok">Tu hora quedó reservada.</Notice>}
+      {clave && <Notice tone="ok">Tu contraseña quedó cambiada.</Notice>}
 
       <section>
         <h2 className="text-lg font-semibold">Próximas</h2>

@@ -14,14 +14,19 @@ export function LoginForm() {
   return (
     <form action={action} className="space-y-4">
       <input type="hidden" name="next" value={params.get("next") ?? ""} />
-      {linkError && <Notice tone="error">El enlace de confirmación no sirvió. Intenta ingresar.</Notice>}
+      {linkError && <Notice tone="error">El enlace no sirvió o ya venció. Intenta ingresar o pide uno nuevo.</Notice>}
       {state.error && <Notice tone="error">{state.error}</Notice>}
       <Field label="Correo">
         <input name="email" type="email" required autoComplete="email" className={inputClass} />
       </Field>
-      <Field label="Contraseña">
-        <input name="password" type="password" required autoComplete="current-password" className={inputClass} />
-      </Field>
+      <div>
+        <Field label="Contraseña">
+          <input name="password" type="password" required autoComplete="current-password" className={inputClass} />
+        </Field>
+        <Link href="/recuperar" className="mt-1.5 inline-block text-sm font-medium text-teal-700 hover:text-teal-800">
+          ¿Olvidaste tu contraseña?
+        </Link>
+      </div>
       <Button type="submit" disabled={pending} className="w-full">
         {pending ? "Ingresando…" : "Ingresar"}
       </Button>
