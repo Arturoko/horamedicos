@@ -173,6 +173,11 @@ export async function createSlots(fd: FormData) {
   const path = `/panel/agenda/${id}`;
   const weekdays = fd.getAll("weekdays").map(Number).filter((n) => n >= 1 && n <= 7);
   if (!weekdays.length) back(path, "error", "Elige al menos un día de la semana.");
+  const lunch = str(fd, "lunch") === "on";
+  const lunchStart = str(fd, "lunch_start");
+  const lunchEnd = str(fd, "lunch_end");
+  if (lunch && (!lunchStart || !lunchEnd)) back(path, "error", "Indica el inicio y el término del almuerzo.");
+  if (lunch && lunchEnd <= lunchStart) back(path, "error", "El término del almuerzo debe ser posterior a su inicio.");
 
   const supabase = await createClient();
   const { data, error } = await supabase.rpc("create_slots", {
@@ -183,10 +188,20 @@ export async function createSlots(fd: FormData) {
     p_start: str(fd, "start"),
     p_end: str(fd, "end"),
     p_minutes: Number(str(fd, "minutes")),
+    p_lunch_start: lunch ? lunchStart : null,
+    p_lunch_end: lunch ? lunchEnd : null,
   });
   if (error) back(path, "error", error.message || "No se pudieron crear las horas.");
-  const n = Number(data ?? 0);
-  back(path, "ok", n === 0 ? "No se crearon horas nuevas (ya existían o eran pasadas)." : `Se crearon ${n} horas.`);
+  const r = (data ?? {}) as { creadas?: number; almuerzo_existentes?: number; con_reserva?: number };
+  const n = Number(r.creadas ?? 0);
+  const parts = [n === 0 ? "No se crearon horas nuevas (ya existían o eran pasadas)." : `Se crearon ${n} horas.`];
+  if (lunch) {
+    parts.push(`El almuerzo de ${lunchStart} a ${lunchEnd} quedó bloqueado.`);
+    const skipped = Number(r.con_reserva ?? 0);
+    if (skipped > 0)
+      parts.push(`${skipped} ${skipped === 1 ? "hora" : "horas"} del almuerzo ya ${skipped === 1 ? "tenía" : "tenían"} reserva y no se tocaron.`);
+  }
+  back(path, "ok", parts.join(" "));
 }
 
 export async function deleteSlot(fd: FormData) {

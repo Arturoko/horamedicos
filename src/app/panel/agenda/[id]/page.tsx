@@ -457,8 +457,25 @@ async function Agenda({
             <input type="time" name="start" required defaultValue="09:00" className={inputClass} />
           </Field>
           <Field label="Hora de término">
-            <input type="time" name="end" required defaultValue="13:00" className={inputClass} />
+            <input type="time" name="end" required defaultValue="18:00" className={inputClass} />
           </Field>
+          <div className="rounded-xl border border-slate-200 bg-slate-50 p-3 sm:col-span-2">
+            <label className="flex items-center gap-2 text-sm font-medium text-slate-700">
+              <input type="checkbox" name="lunch" defaultChecked /> Bloquear hora de almuerzo
+            </label>
+            <div className="mt-3 grid gap-3 sm:grid-cols-2">
+              <Field label="Almuerzo desde">
+                <input type="time" name="lunch_start" defaultValue="13:00" className={inputClass} />
+              </Field>
+              <Field label="Almuerzo hasta">
+                <input type="time" name="lunch_end" defaultValue="14:00" className={inputClass} />
+              </Field>
+            </div>
+            <p className="mt-2 text-xs text-slate-500">
+              Las horas de ese tramo quedan bloqueadas y los pacientes las ven ocupadas. Si ya tenías horas libres
+              en ese tramo, también se bloquean; las que tienen reserva no se tocan.
+            </p>
+          </div>
           <Field label="Duración de cada hora">
             <select name="minutes" defaultValue="30" className={inputClass}>
               {[15, 20, 30, 40, 45, 60].map((m) => (
