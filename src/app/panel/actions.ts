@@ -4,6 +4,7 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { slugify } from "@/lib/roles";
+import { parseCoord } from "@/lib/geo";
 import { dayKey } from "@/lib/format";
 
 function str(fd: FormData, key: string) {
@@ -38,6 +39,7 @@ export async function createClinic(fd: FormData) {
       name,
       slug,
       commune: str(fd, "commune") || null,
+      city: str(fd, "city") || null,
       address: str(fd, "address") || null,
       phone: str(fd, "phone") || null,
     })
@@ -69,6 +71,12 @@ export async function updateClinic(fd: FormData) {
   const path = `/panel/clinica/${id}`;
   const name = str(fd, "name");
   if (!name) back(path, "error", "El nombre no puede quedar vacío.");
+  const latitude = parseCoord(str(fd, "latitude"), 90);
+  const longitude = parseCoord(str(fd, "longitude"), 180);
+  if (Number.isNaN(latitude) || Number.isNaN(longitude))
+    back(path, "error", "La latitud o la longitud no es válida. Usa números como -33.4372 y -70.6506.");
+  if ((latitude === null) !== (longitude === null))
+    back(path, "error", "Escribe la latitud y la longitud, o deja ambas vacías.");
   const supabase = await createClient();
   const { error } = await supabase
     .from("clinics")
@@ -76,6 +84,9 @@ export async function updateClinic(fd: FormData) {
       name,
       address: str(fd, "address") || null,
       commune: str(fd, "commune") || null,
+      city: str(fd, "city") || null,
+      latitude,
+      longitude,
       phone: str(fd, "phone") || null,
       description: str(fd, "description") || null,
     })

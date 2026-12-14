@@ -7,6 +7,9 @@ export type Clinic = {
   phone: string | null;
   description: string | null;
   active: boolean;
+  city?: string | null;
+  latitude?: number | null;
+  longitude?: number | null;
 };
 
 export type Specialty = { id: string; name: string };

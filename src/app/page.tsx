@@ -1,4 +1,6 @@
+import { Suspense } from "react";
 import Link from "next/link";
+import { HomeSearch } from "@/components/home-search";
 import { LogoMark } from "@/components/logo";
 
 const PASOS = [
@@ -100,6 +102,16 @@ export default function Home() {
               </div>
             </div>
           </div>
+        </div>
+      </section>
+
+      <section>
+        <p className="eyebrow text-center">Encuentra tu hora</p>
+        <h2 className="mt-2 text-center text-3xl font-bold tracking-tight">Busca médico o clínica</h2>
+        <div className="mt-8">
+          <Suspense fallback={<p className="text-center text-slate-500">Cargando buscador…</p>}>
+            <HomeSearch />
+          </Suspense>
         </div>
       </section>
 

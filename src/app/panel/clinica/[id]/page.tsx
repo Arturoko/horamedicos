@@ -1,4 +1,5 @@
 import { Suspense } from "react";
+import { UseMyLocation } from "@/components/nearby-clinics";
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import { getRoles } from "@/lib/roles";
@@ -73,7 +74,7 @@ async function ClinicPanel({ params }: { params: Promise<{ id: string }> }) {
   const [{ data: clinic }, { data: members }, { data: pros }, { data: specialties }] = await Promise.all([
     supabase
       .from("clinics")
-      .select("id, name, slug, address, commune, phone, description, active")
+      .select("id, name, slug, address, commune, city, latitude, longitude, phone, description, active")
       .eq("id", id)
       .maybeSingle<Clinic>(),
     supabase.from("clinic_members").select("id, email, user_id").eq("clinic_id", id).order("email"),
@@ -209,6 +210,27 @@ async function ClinicPanel({ params }: { params: Promise<{ id: string }> }) {
           <Field label="Comuna">
             <input name="commune" defaultValue={clinic.commune ?? ""} className={inputClass} />
           </Field>
+          <Field label="Ciudad">
+            <input name="city" defaultValue={clinic.city ?? ""} placeholder="Ej: Santiago, Concepción" className={inputClass} />
+          </Field>
+          <div className="rounded-xl border border-slate-200 bg-slate-50 p-3 sm:col-span-2">
+            <p className="text-sm font-medium text-slate-700">Ubicación en el mapa</p>
+            <p className="mt-1 text-xs text-slate-500">
+              Sirve para que los pacientes encuentren la clínica con &quot;Clínicas cerca de mí&quot;. En Google Maps, haz clic
+              derecho sobre la clínica y copia los dos números; o, si estás en la clínica, usa el botón.
+            </p>
+            <div className="mt-3 grid gap-3 sm:grid-cols-2">
+              <Field label="Latitud">
+                <input name="latitude" inputMode="decimal" defaultValue={clinic.latitude ?? ""} placeholder="-33.4372" className={inputClass} />
+              </Field>
+              <Field label="Longitud">
+                <input name="longitude" inputMode="decimal" defaultValue={clinic.longitude ?? ""} placeholder="-70.6506" className={inputClass} />
+              </Field>
+            </div>
+            <div className="mt-2">
+              <UseMyLocation />
+            </div>
+          </div>
           <div className="sm:col-span-2">
             <Field label="Descripción">
               <textarea name="description" defaultValue={clinic.description ?? ""} rows={3} className={inputClass} />

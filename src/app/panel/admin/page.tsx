@@ -63,6 +63,9 @@ async function Admin() {
           <Field label="Comuna">
             <input name="commune" className={inputClass} />
           </Field>
+          <Field label="Ciudad">
+            <input name="city" className={inputClass} placeholder="Ej: Santiago, Concepción" />
+          </Field>
           <Field label="Dirección">
             <input name="address" className={inputClass} />
           </Field>
