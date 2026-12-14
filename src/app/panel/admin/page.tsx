@@ -52,6 +52,10 @@ async function Admin() {
     <>
       <Card>
         <SectionTitle>Nueva clínica</SectionTitle>
+        <p className="mt-1 text-sm text-slate-500">
+          Quien tenga ese correo crea su cuenta en HoraMédicos y queda como administrador solo de esta clínica.
+          Desde ahí agrega a sus médicos, cada uno con su propio correo.
+        </p>
         <form action={createClinic} className="mt-4 grid gap-4 sm:grid-cols-2">
           <Field label="Nombre *">
             <input name="name" required className={inputClass} />
@@ -65,7 +69,7 @@ async function Admin() {
           <Field label="Teléfono">
             <input name="phone" className={inputClass} />
           </Field>
-          <Field label="Correo de quien la administrará">
+          <Field label="Correo de la cuenta principal de la clínica">
             <input name="admin_email" type="email" className={inputClass} placeholder="opcional" />
           </Field>
           <div className="flex items-end">

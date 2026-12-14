@@ -61,7 +61,7 @@ async function PanelHome() {
         <Card className="card-hover">
           <p className="eyebrow">Administración</p>
           <h2 className="mt-1 font-semibold">HoraMédicos</h2>
-          <p className="mt-1 text-sm text-slate-600">Crea clínicas y asigna a sus administradores.</p>
+          <p className="mt-1 text-sm text-slate-600">Todas las clínicas, sus administradores, médicos y agendas.</p>
           <Link href="/panel/admin" className="btn btn-primary btn-sm mt-4">
             Clínicas →
           </Link>

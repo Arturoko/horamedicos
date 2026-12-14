@@ -312,3 +312,22 @@ export async function staffBook(fd: FormData) {
   if (error) agendaBack(fd, "error", error.message || "No se pudo agendar.");
   agendaBack(fd, "ok", `${name} quedó agendado.`);
 }
+
+export async function deleteProfessional(fd: FormData) {
+  const clinicId = str(fd, "clinic_id");
+  const path = `/panel/clinica/${clinicId}`;
+  const supabase = await createClient();
+  const { error, count } = await supabase
+    .from("professionals")
+    .delete({ count: "exact" })
+    .eq("id", str(fd, "professional_id"))
+    .eq("clinic_id", clinicId);
+  if (error || !count) {
+    back(
+      path,
+      "error",
+      "No se puede quitar porque ya tuvo reservas. Desmarca \"Visible para pacientes\" para ocultarlo sin perder el historial.",
+    );
+  }
+  back(path, "ok", "Médico quitado.");
+}

@@ -9,6 +9,7 @@ import { Flash, NoAccess, SectionTitle, dangerLink, smallButton } from "@/compon
 import {
   addClinicAdmin,
   addProfessional,
+  deleteProfessional,
   removeClinicAdmin,
   setClinicActive,
   updateClinic,
@@ -154,6 +155,14 @@ async function ClinicPanel({ params }: { params: Promise<{ id: string }> }) {
                     <Button type="submit">Guardar</Button>
                   </div>
                 </form>
+                <form action={deleteProfessional} className="mt-3">
+                  <input type="hidden" name="clinic_id" value={clinic.id} />
+                  <input type="hidden" name="professional_id" value={p.id} />
+                  <button className={dangerLink}>Quitar médico</button>
+                  <span className="ml-2 text-xs text-slate-500">
+                    Solo si nunca tuvo reservas. Si cambias su correo, la cuenta anterior pierde el acceso.
+                  </span>
+                </form>
               </details>
             </li>
           ))}
@@ -163,7 +172,8 @@ async function ClinicPanel({ params }: { params: Promise<{ id: string }> }) {
       <Card>
         <SectionTitle>Agregar médico</SectionTitle>
         <p className="mt-1 text-sm text-slate-500">
-          Con su correo, el médico podrá crear su cuenta en HoraMédicos y gestionar su propia agenda.
+          Con su correo, el médico crea su cuenta en HoraMédicos (o ingresa, si ya tiene una) y queda a cargo solo
+          de su propia agenda. No ve la de otros médicos.
         </p>
         <form action={addProfessional} className="mt-4 grid gap-4 sm:grid-cols-2">
           <input type="hidden" name="clinic_id" value={clinic.id} />
@@ -212,6 +222,10 @@ async function ClinicPanel({ params }: { params: Promise<{ id: string }> }) {
 
       <Card>
         <SectionTitle>Administradores de la clínica</SectionTitle>
+        <p className="mt-1 text-sm text-slate-500">
+          Pueden agregar médicos, cambiar horarios y ver las reservas de esta clínica, y de ninguna otra. Entran
+          creando su cuenta con el correo que agregues aquí.
+        </p>
         <ul className="mt-3 space-y-2">
           {members?.map((m) => (
             <li key={m.id} className="flex items-center justify-between gap-3 text-sm">
