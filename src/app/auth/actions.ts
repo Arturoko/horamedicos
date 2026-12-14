@@ -50,6 +50,10 @@ export async function signUp(_prev: AuthState, formData: FormData): Promise<Auth
   if (data.session) {
     redirect("/profesionales");
   }
+  // Supabase no avisa si el correo ya tiene cuenta: responde sin identidades y no envía nada.
+  if (data.user && data.user.identities?.length === 0) {
+    return { error: "Ese correo ya tiene una cuenta. Ingresa con tu contraseña o usa otro correo." };
+  }
   return { message: "Te enviamos un correo para confirmar tu cuenta. Ábrelo y luego ingresa." };
 }
 
