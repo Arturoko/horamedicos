@@ -3,7 +3,7 @@ import { Card } from "@/components/ui";
 import { LogoMark } from "@/components/logo";
 import { LoginForm } from "./login-form";
 
-export const metadata = { title: "Ingresar · Hora Médico" };
+export const metadata = { title: "Ingresar · HoraMédicos" };
 
 export default function IngresarPage() {
   return (

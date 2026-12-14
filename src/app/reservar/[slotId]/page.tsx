@@ -6,7 +6,7 @@ import { formatDateTime } from "@/lib/format";
 import { Card } from "@/components/ui";
 import { BookForm } from "./book-form";
 
-export const metadata = { title: "Confirmar reserva · Hora Médico" };
+export const metadata = { title: "Confirmar reserva · HoraMédicos" };
 
 export default function ReservarPage({ params }: PageProps<"/reservar/[slotId]">) {
   return (

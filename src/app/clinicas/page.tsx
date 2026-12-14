@@ -3,7 +3,7 @@ import Link from "next/link";
 import { createClient } from "@/lib/supabase/server";
 import type { Clinic } from "@/lib/types";
 
-export const metadata = { title: "Clínicas · Hora Médico" };
+export const metadata = { title: "Clínicas · HoraMédicos" };
 
 export default function ClinicasPage() {
   return (

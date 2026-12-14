@@ -11,7 +11,7 @@ import { Flash, NoAccess, SectionTitle, dangerLink, smallButton } from "@/compon
 import { siteUrl } from "@/lib/supabase/env";
 import { createSlots, deleteFreeSlotsDay, deleteSlot, resetCalendarLink, staffCancel, updateMyBio } from "../../actions";
 
-export const metadata = { title: "Agenda · Panel · Hora Médico" };
+export const metadata = { title: "Agenda · Panel · HoraMédicos" };
 
 const WEEKDAYS = [
   [1, "Lun"],
@@ -205,7 +205,7 @@ async function Agenda({
                                   start: s.starts_at,
                                   end: s.ends_at,
                                   location: where,
-                                  details: `Reserva en Hora Médico${appt.prevision ? ` · ${appt.prevision}` : ""}`,
+                                  details: `Reserva en HoraMédicos${appt.prevision ? ` · ${appt.prevision}` : ""}`,
                                 })}
                                 target="_blank"
                                 rel="noopener noreferrer"

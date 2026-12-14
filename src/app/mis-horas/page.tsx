@@ -9,7 +9,7 @@ import { splitAppointments, type AppointmentRow } from "@/lib/types";
 import { Notice } from "@/components/ui";
 import { cancelAppointment } from "./actions";
 
-export const metadata = { title: "Mis horas · Hora Médico" };
+export const metadata = { title: "Mis horas · HoraMédicos" };
 
 export default function MisHorasPage({ searchParams }: PageProps<"/mis-horas">) {
   return (

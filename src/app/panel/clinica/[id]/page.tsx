@@ -15,7 +15,7 @@ import {
   updateProfessional,
 } from "../../actions";
 
-export const metadata = { title: "Clínica · Panel · Hora Médico" };
+export const metadata = { title: "Clínica · Panel · HoraMédicos" };
 
 export default function ClinicPanelPage({ params, searchParams }: PageProps<"/panel/clinica/[id]">) {
   return (
@@ -163,7 +163,7 @@ async function ClinicPanel({ params }: { params: Promise<{ id: string }> }) {
       <Card>
         <SectionTitle>Agregar médico</SectionTitle>
         <p className="mt-1 text-sm text-slate-500">
-          Con su correo, el médico podrá crear su cuenta en Hora Médico y gestionar su propia agenda.
+          Con su correo, el médico podrá crear su cuenta en HoraMédicos y gestionar su propia agenda.
         </p>
         <form action={addProfessional} className="mt-4 grid gap-4 sm:grid-cols-2">
           <input type="hidden" name="clinic_id" value={clinic.id} />

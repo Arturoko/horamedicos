@@ -110,7 +110,7 @@ export function icsFile(events: CalendarEvent[], opts: { name?: string; alarm?: 
   const lines = [
     "BEGIN:VCALENDAR",
     "VERSION:2.0",
-    "PRODID:-//Hora Medico//horamedicos.cl//ES",
+    "PRODID:-//HoraMedicos//horamedicos.cl//ES",
     "CALSCALE:GREGORIAN",
     "METHOD:PUBLISH",
     ...(name
@@ -163,7 +163,7 @@ export function appointmentEvent(a: ApptLike, site: string): CalendarEvent | nul
     start: s.starts_at,
     end: s.ends_at,
     location: where,
-    details: `Reservada en Hora Médico. Para ver o cancelar tu hora: ${site}/mis-horas`,
+    details: `Reservada en HoraMédicos. Para ver o cancelar tu hora: ${site}/mis-horas`,
   };
 }
 

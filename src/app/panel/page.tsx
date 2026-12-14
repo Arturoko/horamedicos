@@ -5,7 +5,7 @@ import { getRoles } from "@/lib/roles";
 import { hasAnyRole } from "@/lib/types";
 import { Card } from "@/components/ui";
 
-export const metadata = { title: "Panel · Hora Médico" };
+export const metadata = { title: "Panel · HoraMédicos" };
 
 export default function PanelPage() {
   return (
@@ -60,7 +60,7 @@ async function PanelHome() {
       {roles.platform_admin && (
         <Card className="card-hover">
           <p className="eyebrow">Administración</p>
-          <h2 className="mt-1 font-semibold">Hora Médico</h2>
+          <h2 className="mt-1 font-semibold">HoraMédicos</h2>
           <p className="mt-1 text-sm text-slate-600">Crea clínicas y asigna a sus administradores.</p>
           <Link href="/panel/admin" className="btn btn-primary btn-sm mt-4">
             Clínicas →

@@ -4,7 +4,7 @@ import { PROFESSIONAL_SELECT, type Professional } from "@/lib/types";
 import { ProfessionalCard } from "@/components/professional-card";
 import { inputClass } from "@/components/ui";
 
-export const metadata = { title: "Profesionales · Hora Médico" };
+export const metadata = { title: "Profesionales · HoraMédicos" };
 
 export default function ProfesionalesPage({ searchParams }: PageProps<"/profesionales">) {
   return (

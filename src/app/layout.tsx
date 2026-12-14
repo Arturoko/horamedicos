@@ -10,7 +10,7 @@ const geistSans = Geist({ variable: "--font-geist-sans", subsets: ["latin"] });
 const geistMono = Geist_Mono({ variable: "--font-geist-mono", subsets: ["latin"] });
 
 export const metadata: Metadata = {
-  title: "Hora Médico",
+  title: "HoraMédicos",
   description: "Reserva tu hora médica en línea, sin llamadas ni filas.",
 };
 
@@ -20,7 +20,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       <body className="min-h-full flex flex-col font-sans">
         <header className="sticky top-0 z-40 border-b border-slate-200/70 bg-white/75 backdrop-blur-xl supports-[backdrop-filter]:bg-white/60">
           <nav className="mx-auto flex max-w-6xl items-center justify-between gap-3 px-4 py-3">
-            <Link href="/" aria-label="Hora Médico, inicio" className="transition-transform duration-300 hover:scale-[1.03]">
+            <Link href="/" aria-label="HoraMédicos, inicio" className="transition-transform duration-300 hover:scale-[1.03]">
               <Logo />
             </Link>
             <div className="flex items-center gap-1 text-sm sm:gap-2">

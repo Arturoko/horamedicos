@@ -7,7 +7,7 @@ import { Button, Card, Field, inputClass } from "@/components/ui";
 import { Flash, NoAccess, SectionTitle, smallButton } from "@/components/panel";
 import { createClinic, setClinicActive } from "../actions";
 
-export const metadata = { title: "Clínicas · Panel · Hora Médico" };
+export const metadata = { title: "Clínicas · Panel · HoraMédicos" };
 
 export default function AdminPage({ searchParams }: PageProps<"/panel/admin">) {
   return (
@@ -16,7 +16,7 @@ export default function AdminPage({ searchParams }: PageProps<"/panel/admin">) {
         <Link href="/panel" className="text-sm text-teal-700">
           ← Panel
         </Link>
-        <h1 className="page-title mt-2">Clínicas de Hora Médico</h1>
+        <h1 className="page-title mt-2">Clínicas de HoraMédicos</h1>
       </div>
       <Suspense fallback={<p className="text-slate-500">Cargando…</p>}>
         <Flash searchParams={searchParams} />

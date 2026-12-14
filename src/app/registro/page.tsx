@@ -2,7 +2,7 @@ import { Card } from "@/components/ui";
 import { LogoMark } from "@/components/logo";
 import { SignupForm } from "./signup-form";
 
-export const metadata = { title: "Crear cuenta · Hora Médico" };
+export const metadata = { title: "Crear cuenta · HoraMédicos" };
 
 export default function RegistroPage() {
   return (

@@ -30,14 +30,14 @@ export async function GET(_req: Request, ctx: RouteContext<"/calendario/[token]"
   const rows = (data ?? []) as FeedRow[];
 
   // Un enlace que no existe devuelve un calendario vacío, sin decir si existió.
-  const name = rows[0] ? `Hora Médico · ${rows[0].professional_name}` : "Hora Médico";
+  const name = rows[0] ? `HoraMédicos · ${rows[0].professional_name}` : "HoraMédicos";
   const events: CalendarEvent[] = rows.map((r) => ({
     uid: `cita-${r.appointment_id}`,
     title: `${r.patient_name || "Paciente"}${r.prevision ? ` (${r.prevision})` : ""}`,
     start: r.starts_at,
     end: r.ends_at,
     location: [r.clinic_name, r.clinic_address, r.clinic_commune].filter(Boolean).join(", "),
-    details: "Reserva en Hora Médico. Detalle y cancelaciones en el Panel.",
+    details: "Reserva en HoraMédicos. Detalle y cancelaciones en el Panel.",
   }));
 
   return new Response(icsFile(events, { name, alarm: false }), {

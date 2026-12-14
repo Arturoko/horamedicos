@@ -1,6 +1,6 @@
 type LogoMarkProps = { className?: string };
 
-/** Marca de Hora Médico: una cruz médica con un reloj al centro. */
+/** Marca de HoraMédicos: una cruz médica con un reloj al centro. */
 export function LogoMark({ className = "h-8 w-8" }: LogoMarkProps) {
   return (
     <svg viewBox="0 0 64 64" className={className} aria-hidden="true">
@@ -34,7 +34,7 @@ export function Logo({ className = "" }: { className?: string }) {
     <span className={`inline-flex items-center gap-2 ${className}`}>
       <LogoMark className="h-8 w-8 shrink-0" />
       <span className="text-lg font-semibold tracking-tight text-slate-900">
-        Hora <span className="text-teal-700">Médico</span>
+        Hora<span className="text-teal-700">Médicos</span>
       </span>
     </span>
   );
