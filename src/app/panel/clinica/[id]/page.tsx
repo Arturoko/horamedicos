@@ -202,6 +202,43 @@ async function ClinicPanel({ params }: { params: Promise<{ id: string }> }) {
       </Card>
 
       <Card>
+        <SectionTitle>Código QR del directorio</SectionTitle>
+        <p className="mt-1 text-sm text-slate-500">
+          Quien lo escanee llega directo a la lista de médicos de {clinic.name}. Puedes imprimirlo en recepción, en la
+          puerta o en folletos.
+        </p>
+        <div className="mt-4 flex flex-wrap items-center gap-5">
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img
+            src={`/clinicas/${clinic.slug}/qr?formato=svg`}
+            alt={`Código QR de ${clinic.name}`}
+            width={160}
+            height={160}
+            className="rounded-xl ring-1 ring-slate-200"
+          />
+          <div className="space-y-2 text-sm">
+            <p className="text-slate-600">
+              Lleva a{" "}
+              <Link href={`/clinicas/${clinic.slug}`} className="font-medium break-all text-teal-700 hover:underline">
+                horamedicos.cl/clinicas/{clinic.slug}
+              </Link>
+            </p>
+            <div className="flex flex-wrap gap-2">
+              <a href={`/clinicas/${clinic.slug}/qr?formato=png&descargar=1`} className={smallButton}>
+                Descargar PNG
+              </a>
+              <a href={`/clinicas/${clinic.slug}/qr?formato=svg&descargar=1`} className={smallButton}>
+                Descargar SVG (para imprenta)
+              </a>
+            </div>
+            {!clinic.active && (
+              <p className="text-amber-700">La clínica está oculta: el QR funcionará cuando la publiques.</p>
+            )}
+          </div>
+        </div>
+      </Card>
+
+      <Card>
         <SectionTitle>Opiniones de pacientes ({reviews?.length ?? 0})</SectionTitle>
         <p className="mt-1 text-sm text-slate-500">
           Solo opinan pacientes que tuvieron hora. Si un comentario es ofensivo, ocúltalo y deja de verse en la página
