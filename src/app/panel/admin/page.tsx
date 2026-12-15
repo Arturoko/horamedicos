@@ -16,7 +16,12 @@ export default function AdminPage({ searchParams }: PageProps<"/panel/admin">) {
         <Link href="/panel" className="text-sm text-teal-700">
           ← Panel
         </Link>
-        <h1 className="page-title mt-2">Clínicas de HoraMédicos</h1>
+        <div className="mt-2 flex flex-wrap items-center justify-between gap-3">
+          <h1 className="page-title">Clínicas de HoraMédicos</h1>
+          <Link href="/panel/admin/pagos" className={smallButton}>
+            Pagos de las clínicas
+          </Link>
+        </div>
       </div>
       <Suspense fallback={<p className="text-slate-500">Cargando…</p>}>
         <Flash searchParams={searchParams} />

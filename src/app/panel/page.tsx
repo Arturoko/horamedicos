@@ -61,10 +61,15 @@ async function PanelHome() {
         <Card className="card-hover">
           <p className="eyebrow">Administración</p>
           <h2 className="mt-1 font-semibold">HoraMédicos</h2>
-          <p className="mt-1 text-sm text-slate-600">Todas las clínicas, sus administradores, médicos y agendas.</p>
-          <Link href="/panel/admin" className="btn btn-primary btn-sm mt-4">
-            Clínicas →
-          </Link>
+          <p className="mt-1 text-sm text-slate-600">Todas las clínicas, sus administradores, médicos y agendas, y lo que pagan por el servicio.</p>
+          <div className="mt-4 flex flex-wrap gap-2">
+            <Link href="/panel/admin" className="btn btn-primary btn-sm">
+              Clínicas →
+            </Link>
+            <Link href="/panel/admin/pagos" className="btn btn-secondary btn-sm">
+              Pagos →
+            </Link>
+          </div>
         </Card>
       )}
     </div>
