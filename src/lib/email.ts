@@ -45,6 +45,15 @@ export async function sendMail(mail: Mail): Promise<boolean> {
         subject: mail.subject,
         text: mail.text,
         html: mail.html,
+        ...(mail.attachments?.length
+          ? {
+              attachments: mail.attachments.map((a) => ({
+                filename: a.filename,
+                content: Buffer.from(a.content, "utf8").toString("base64"),
+                content_type: a.contentType,
+              })),
+            }
+          : {}),
       }),
     });
     if (!res.ok) {
@@ -97,7 +106,9 @@ export function bookingConfirmation(to: string, b: BookingInfo): Mail {
     ...rows.map(([k, v]) => `${k}: ${v}`),
     "",
     `Para ver o cancelar tu hora: ${b.misHorasUrl}`,
-    ...(b.googleUrl ? [`Agregar a Google Calendar: ${b.googleUrl}`] : []),
+    ...(!b.invite && b.googleUrl
+      ? [`Agregar a Google Calendar: ${b.googleUrl}`]
+      : []),
     "",
     "HoraMédicos solo agenda la hora. Si tienes dudas sobre la atención, comunícate con el centro médico.",
   ].join("\n");
@@ -124,7 +135,7 @@ ${rows
   )
   .join("")}
 </table>
-<p style="margin:20px 0 8px">${btn(b.misHorasUrl, "Ver o cancelar mi hora", true)}${b.googleUrl ? btn(b.googleUrl, "Agregar a Google Calendar", false) : ""}${btn(b.icsUrl, "Agregar a otro calendario", false)}</p>
+<p style="margin:20px 0 8px">${btn(b.misHorasUrl, "Ver o cancelar mi hora", true)}${b.invite ? "" : `${b.googleUrl ? btn(b.googleUrl, "Agregar a Google Calendar", false) : ""}${btn(b.icsUrl, "Agregar a otro calendario", false)}`}</p>
 </td></tr>
 <tr><td style="padding:16px 24px 24px;font-size:12px;color:#64748b">HoraMédicos solo agenda la hora. Si tienes dudas sobre la atención, comunícate con el centro médico.</td></tr>
 </table></td></tr></table></body></html>`;
@@ -134,6 +145,15 @@ ${rows
     subject: `Hora reservada: ${b.when} con ${b.doctor}`,
     text,
     html,
+    attachments: b.invite
+      ? [
+          {
+            filename: "hora-medica.ics",
+            content: b.invite,
+            contentType: "text/calendar; charset=utf-8; method=REQUEST",
+          },
+        ]
+      : undefined,
   };
 }
 
