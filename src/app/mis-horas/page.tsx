@@ -38,6 +38,8 @@ async function Appointments({
     .select(
       "id, status, prevision, notes, slot:slots(id, professional_id, starts_at, ends_at, professional:professionals(full_name, specialty:specialties(name), clinic:clinics(name, slug, address, commune)))",
     )
+    // Solo las propias: el administrador, la clínica y el médico también pueden leer otras reservas.
+    .eq("patient_id", auth.user.id)
     .order("created_at", { ascending: false })
     .returns<AppointmentRow[]>();
 
@@ -45,6 +47,7 @@ async function Appointments({
   const { data: myReviews } = await supabase
     .from("reviews")
     .select("appointment_id, rating, comment, hidden")
+    .eq("patient_id", auth.user.id)
     .returns<MyReview[]>();
   const reviewByAppt = new Map((myReviews ?? []).map((r) => [r.appointment_id, r]));
   const site = siteUrl();
