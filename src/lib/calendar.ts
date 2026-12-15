@@ -10,7 +10,11 @@ function toKey(d: Date) {
 }
 
 export function isDayKey(v: unknown): v is string {
-  return typeof v === "string" && /^\d{4}-\d{2}-\d{2}$/.test(v) && !Number.isNaN(toDate(v).getTime());
+  return (
+    typeof v === "string" &&
+    /^\d{4}-\d{2}-\d{2}$/.test(v) &&
+    !Number.isNaN(toDate(v).getTime())
+  );
 }
 
 export function addDays(key: string, n: number) {
@@ -33,13 +37,27 @@ export function todayKey() {
   return dayKey(new Date().toISOString());
 }
 
-const WEEKDAY = new Intl.DateTimeFormat("es-CL", { weekday: "short", timeZone: "UTC" });
-const DAYMONTH = new Intl.DateTimeFormat("es-CL", { day: "numeric", month: "short", timeZone: "UTC" });
-const LONG = new Intl.DateTimeFormat("es-CL", { day: "numeric", month: "long", timeZone: "UTC" });
+const WEEKDAY = new Intl.DateTimeFormat("es-CL", {
+  weekday: "short",
+  timeZone: "UTC",
+});
+const DAYMONTH = new Intl.DateTimeFormat("es-CL", {
+  day: "numeric",
+  month: "short",
+  timeZone: "UTC",
+});
+const LONG = new Intl.DateTimeFormat("es-CL", {
+  day: "numeric",
+  month: "long",
+  timeZone: "UTC",
+});
 
 export function dayHeader(key: string) {
   const d = toDate(key);
-  return { weekday: WEEKDAY.format(d).replace(".", ""), date: DAYMONTH.format(d).replace(".", "") };
+  return {
+    weekday: WEEKDAY.format(d).replace(".", ""),
+    date: DAYMONTH.format(d).replace(".", ""),
+  };
 }
 
 export function weekLabel(start: string) {
@@ -69,7 +87,10 @@ export type CalendarEvent = {
 
 /** 2026-12-14T12:00:00.000Z -> 20261214T120000Z */
 function utcStamp(iso: string) {
-  return new Date(iso).toISOString().replace(/[-:]/g, "").replace(/\.\d{3}/, "");
+  return new Date(iso)
+    .toISOString()
+    .replace(/[-:]/g, "")
+    .replace(/\.\d{3}/, "");
 }
 
 /** Enlace que abre Google Calendar con el evento listo para guardar. */
@@ -86,7 +107,11 @@ export function googleCalendarUrl(ev: CalendarEvent) {
 }
 
 function icsText(s: string) {
-  return s.replace(/\\/g, "\\\\").replace(/;/g, "\;").replace(/,/g, "\\,").replace(/\r?\n/g, "\\n");
+  return s
+    .replace(/\\/g, "\\\\")
+    .replace(/;/g, "\\;")
+    .replace(/,/g, "\\,")
+    .replace(/\r?\n/g, "\\n");
 }
 
 /** Corta líneas a 75 octetos como pide el formato iCalendar. */
@@ -104,7 +129,10 @@ function fold(line: string) {
 }
 
 /** Archivo .ics (Google Calendar, Apple Calendar, Outlook). */
-export function icsFile(events: CalendarEvent[], opts: { name?: string; alarm?: boolean } = {}) {
+export function icsFile(
+  events: CalendarEvent[],
+  opts: { name?: string; alarm?: boolean } = {},
+) {
   const { name, alarm = true } = opts;
   const now = utcStamp(new Date().toISOString());
   const lines = [
@@ -114,7 +142,12 @@ export function icsFile(events: CalendarEvent[], opts: { name?: string; alarm?: 
     "CALSCALE:GREGORIAN",
     "METHOD:PUBLISH",
     ...(name
-      ? [`X-WR-CALNAME:${icsText(name)}`, "X-WR-TIMEZONE:America/Santiago", "REFRESH-INTERVAL;VALUE=DURATION:PT1H", "X-PUBLISHED-TTL:PT1H"]
+      ? [
+          `X-WR-CALNAME:${icsText(name)}`,
+          "X-WR-TIMEZONE:America/Santiago",
+          "REFRESH-INTERVAL;VALUE=DURATION:PT1H",
+          "X-PUBLISHED-TTL:PT1H",
+        ]
       : []),
   ];
   for (const ev of events) {
@@ -128,7 +161,13 @@ export function icsFile(events: CalendarEvent[], opts: { name?: string; alarm?: 
       ...(ev.details ? [`DESCRIPTION:${icsText(ev.details)}`] : []),
       ...(ev.location ? [`LOCATION:${icsText(ev.location)}`] : []),
       ...(alarm
-        ? ["BEGIN:VALARM", "TRIGGER:-PT2H", "ACTION:DISPLAY", `DESCRIPTION:${icsText(ev.title)}`, "END:VALARM"]
+        ? [
+            "BEGIN:VALARM",
+            "TRIGGER:-PT2H",
+            "ACTION:DISPLAY",
+            `DESCRIPTION:${icsText(ev.title)}`,
+            "END:VALARM",
+          ]
         : []),
       "END:VEVENT",
     );
@@ -145,18 +184,27 @@ type ApptLike = {
     professional: {
       full_name: string;
       specialty: { name: string } | null;
-      clinic: { name: string; address?: string | null; commune?: string | null } | null;
+      clinic: {
+        name: string;
+        address?: string | null;
+        commune?: string | null;
+      } | null;
     } | null;
   } | null;
 };
 
 /** Evento de calendario de una reserva, visto por el paciente. */
-export function appointmentEvent(a: ApptLike, site: string): CalendarEvent | null {
+export function appointmentEvent(
+  a: ApptLike,
+  site: string,
+): CalendarEvent | null {
   const s = a.slot;
   if (!s) return null;
   const pro = s.professional;
   const clinic = pro?.clinic;
-  const where = clinic ? [clinic.name, clinic.address, clinic.commune].filter(Boolean).join(", ") : undefined;
+  const where = clinic
+    ? [clinic.name, clinic.address, clinic.commune].filter(Boolean).join(", ")
+    : undefined;
   return {
     uid: `cita-${a.id}`,
     title: `Hora médica: ${pro?.full_name ?? "profesional"}${pro?.specialty ? ` (${pro.specialty.name})` : ""}`,
@@ -176,4 +224,50 @@ export function feedLinks(site: string, token: string) {
     webcal,
     google: `https://calendar.google.com/calendar/r?cid=${encodeURIComponent(webcal)}`,
   };
+}
+
+/**
+ * Invitación iCalendar para enviar por correo. Con METHOD:REQUEST, Gmail y Outlook agregan la hora
+ * al calendario de quien la recibe; con METHOD:CANCEL la quitan (mismo UID, SEQUENCE mayor).
+ */
+export function inviteFile(
+  ev: CalendarEvent,
+  attendee: { email: string; name?: string | null },
+  method: "REQUEST" | "CANCEL",
+) {
+  const now = utcStamp(new Date().toISOString());
+  const cancel = method === "CANCEL";
+  const cn = (s: string) => s.replace(/["\;,:\r\n]/g, " ").trim();
+  const lines = [
+    "BEGIN:VCALENDAR",
+    "VERSION:2.0",
+    "PRODID:-//HoraMedicos//horamedicos.cl//ES",
+    "CALSCALE:GREGORIAN",
+    `METHOD:${method}`,
+    "BEGIN:VEVENT",
+    `UID:${ev.uid}@horamedicos.cl`,
+    `SEQUENCE:${cancel ? 1 : 0}`,
+    `DTSTAMP:${now}`,
+    `DTSTART:${utcStamp(ev.start)}`,
+    `DTEND:${utcStamp(ev.end)}`,
+    `SUMMARY:${icsText(ev.title)}`,
+    ...(ev.details ? [`DESCRIPTION:${icsText(ev.details)}`] : []),
+    ...(ev.location ? [`LOCATION:${icsText(ev.location)}`] : []),
+    "ORGANIZER;CN=HoraMédicos:mailto:no-reply@horamedicos.cl",
+    `ATTENDEE;CN=${cn(attendee.name || attendee.email)};ROLE=REQ-PARTICIPANT;PARTSTAT=${cancel ? "DECLINED" : "ACCEPTED"};RSVP=FALSE:mailto:${attendee.email}`,
+    `STATUS:${cancel ? "CANCELLED" : "CONFIRMED"}`,
+    "TRANSP:OPAQUE",
+    ...(cancel
+      ? []
+      : [
+          "BEGIN:VALARM",
+          "TRIGGER:-PT2H",
+          "ACTION:DISPLAY",
+          `DESCRIPTION:${icsText(ev.title)}`,
+          "END:VALARM",
+        ]),
+    "END:VEVENT",
+    "END:VCALENDAR",
+  ];
+  return lines.map(fold).join("\r\n") + "\r\n";
 }

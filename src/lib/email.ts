@@ -12,7 +12,18 @@ function esc(s: string) {
   );
 }
 
-export type Mail = { to: string; subject: string; text: string; html: string };
+export type Attachment = {
+  filename: string;
+  content: string;
+  contentType: string;
+};
+export type Mail = {
+  to: string;
+  subject: string;
+  text: string;
+  html: string;
+  attachments?: Attachment[];
+};
 
 /** Envía un correo con Resend. Sin RESEND_API_KEY no envía nada y lo deja anotado. */
 export async function sendMail(mail: Mail): Promise<boolean> {
@@ -62,6 +73,8 @@ export type BookingInfo = {
   misHorasUrl: string;
   googleUrl: string | null;
   icsUrl: string;
+  /** Invitación .ics (METHOD:REQUEST) que agrega la hora al calendario del paciente. */
+  invite: string | null;
 };
 
 export function bookingConfirmation(to: string, b: BookingInfo): Mail {
@@ -121,5 +134,45 @@ ${rows
     subject: `Hora reservada: ${b.when} con ${b.doctor}`,
     text,
     html,
+  };
+}
+
+export function cancellationNotice(
+  to: string,
+  b: Pick<BookingInfo, "patientName" | "doctor" | "when" | "misHorasUrl"> & {
+    invite: string | null;
+  },
+): Mail {
+  const hello = b.patientName ? `Hola ${b.patientName}:` : "Hola:";
+  const line = `Tu hora del ${b.when} con ${b.doctor} quedó cancelada.`;
+  const text = [
+    hello,
+    "",
+    line,
+    "",
+    `Para reservar otra hora: ${b.misHorasUrl.replace(/\/mis-horas$/, "")}`,
+  ].join("\n");
+  const html = `<!doctype html><html lang="es"><body style="margin:0;background:#f8fafc;font-family:Arial,Helvetica,sans-serif;color:#0f172a">
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0"><tr><td align="center" style="padding:24px 12px">
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:520px;background:#ffffff;border-radius:16px;border:1px solid #e2e8f0">
+<tr><td style="padding:24px 24px 8px"><p style="margin:0;font-size:20px;font-weight:700;color:#0d9488">HoraMédicos</p></td></tr>
+<tr><td style="padding:8px 24px 24px">
+<p style="margin:0 0 4px;font-size:15px">${esc(hello)}</p>
+<p style="margin:0;font-size:16px;font-weight:600">${esc(line)}</p>
+</td></tr></table></td></tr></table></body></html>`;
+  return {
+    to,
+    subject: `Hora cancelada: ${b.when} con ${b.doctor}`,
+    text,
+    html,
+    attachments: b.invite
+      ? [
+          {
+            filename: "hora-medica.ics",
+            content: b.invite,
+            contentType: "text/calendar; charset=utf-8; method=CANCEL",
+          },
+        ]
+      : undefined,
   };
 }
