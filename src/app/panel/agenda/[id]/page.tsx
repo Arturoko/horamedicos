@@ -18,6 +18,7 @@ import {
   setSlotBlocked,
   staffBook,
   staffCancel,
+  resendConfirmation,
   updateMyProfile,
 } from "../../actions";
 import { PREVISIONES } from "@/lib/prevision";
@@ -233,11 +234,20 @@ async function Agenda({
           </p>
           <span className="flex flex-wrap items-center gap-1">
             {appt ? (
-              <form action={staffCancel}>
-                {keep}
-                <input type="hidden" name="appointment_id" value={appt.id} />
-                <button className={dangerLink}>Cancelar reserva</button>
-              </form>
+              <>
+                {!past && who && !who.manual && (
+                  <form action={resendConfirmation}>
+                    {keep}
+                    <input type="hidden" name="appointment_id" value={appt.id} />
+                    <button className={smallButton}>Reenviar confirmación</button>
+                  </form>
+                )}
+                <form action={staffCancel}>
+                  {keep}
+                  <input type="hidden" name="appointment_id" value={appt.id} />
+                  <button className={dangerLink}>Cancelar reserva</button>
+                </form>
+              </>
             ) : (
               <>
                 {s.blocked && !past && (

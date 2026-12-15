@@ -6,6 +6,8 @@ import { createClient } from "@/lib/supabase/server";
 import { slugify } from "@/lib/roles";
 import { parseCoord } from "@/lib/geo";
 import { dayKey } from "@/lib/format";
+import { staffBookingMail } from "@/lib/booking-mail";
+import { sendMail } from "@/lib/email";
 
 function str(fd: FormData, key: string) {
   return String(fd.get(key) ?? "").trim();
@@ -277,10 +279,30 @@ export async function deleteFreeSlotsDay(fd: FormData) {
 
 export async function staffCancel(fd: FormData) {
   const supabase = await createClient();
-  const { error } = await supabase.rpc("staff_cancel_appointment", {
-    p_appointment_id: str(fd, "appointment_id"),
-  });
-  agendaBack(fd, error ? "error" : "ok", error ? "No se pudo cancelar la reserva." : "Reserva cancelada. Avísale al paciente.");
+  const id = str(fd, "appointment_id");
+  const { error } = await supabase.rpc("staff_cancel_appointment", { p_appointment_id: id });
+  if (error) agendaBack(fd, "error", "No se pudo cancelar la reserva.");
+  // Si el paciente reservó con su cuenta, le avisamos por correo y se quita de su calendario.
+  const mail = await staffBookingMail(supabase, id, "cancelled").catch(() => null);
+  const sent = mail ? await sendMail(mail) : false;
+  agendaBack(
+    fd,
+    "ok",
+    sent
+      ? "Reserva cancelada. Le avisamos al paciente por correo."
+      : "Reserva cancelada. Avísale al paciente, porque no tiene correo registrado.",
+  );
+}
+
+export async function resendConfirmation(fd: FormData) {
+  const supabase = await createClient();
+  const mail = await staffBookingMail(supabase, str(fd, "appointment_id"), "confirmed").catch(() => null);
+  const sent = mail ? await sendMail(mail) : false;
+  agendaBack(
+    fd,
+    sent ? "ok" : "error",
+    sent ? "Le enviamos al paciente el correo de su reserva." : "No se pudo enviar el correo de la reserva.",
+  );
 }
 
 export async function resetCalendarLink(fd: FormData) {
