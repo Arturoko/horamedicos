@@ -32,7 +32,7 @@ export function StarInput({ name = "rating", defaultValue }: { name?: string; de
     <fieldset className="star-input flex flex-row-reverse justify-end gap-1">
       <legend className="sr-only">Nota de 1 a 5</legend>
       {[5, 4, 3, 2, 1].map((n) => (
-        <label key={n} className="cursor-pointer text-2xl leading-none text-slate-300 transition-colors" title={`${n} de 5`}>
+        <label key={n} className="cursor-pointer p-0.5 text-3xl leading-none transition-colors" title={`${n} de 5`}>
           <input
             type="radio"
             name={name}

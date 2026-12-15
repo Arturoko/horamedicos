@@ -166,7 +166,13 @@ async function ProfessionalSlots({
 
       <section id="opiniones" className="mt-10 scroll-mt-24">
         <h2 className="text-lg font-semibold">Opiniones de pacientes</h2>
-        <p className="text-sm text-slate-500">Solo pueden opinar pacientes que tuvieron hora con este médico.</p>
+        <p className="text-sm text-slate-500">
+          Solo opinan pacientes que tuvieron hora con este médico. Si te atendiste, califica tu atención en{" "}
+          <Link href="/mis-horas" className="font-medium text-teal-700 hover:underline">
+            Mis horas
+          </Link>
+          .
+        </p>
         {reviews.length === 0 ? (
           <p className="mt-3 text-slate-500">Todavía no hay opiniones.</p>
         ) : (

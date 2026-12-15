@@ -78,6 +78,7 @@ async function Appointments({
                     {a.slot!.professional?.clinic && ` · ${a.slot!.professional.clinic.name}`} · <span className="capitalize">{formatDateTime(a.slot!.starts_at)}</span>
                   </p>
                   {a.prevision && <p className="text-xs text-slate-500">{a.prevision}</p>}
+                  <p className="text-xs text-slate-500">Podrás calificar esta atención cuando haya pasado la hora.</p>
                   <AddToCalendar id={a.id} event={appointmentEvent(a, site)} />
                 </div>
                 <form action={cancelAppointment}>

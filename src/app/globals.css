@@ -139,6 +139,9 @@ body {
   }
 
   /* Nota con estrellas (de derecha a izquierda en el DOM) ------------------ */
+  .star-input label {
+    @apply text-slate-300;
+  }
   .star-input label:hover,
   .star-input label:hover ~ label,
   .star-input label:has(input:checked),
