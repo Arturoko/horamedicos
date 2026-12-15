@@ -21,7 +21,7 @@ export function ClinicMap({ name, address, commune, city, latitude, longitude }:
     src = `https://www.openstreetmap.org/export/embed.html?bbox=${bbox}&layer=mapnik&marker=${latitude.toFixed(6)},${longitude.toFixed(6)}`;
     destination = `${latitude},${longitude}`;
   } else {
-    src = `https://maps.google.com/maps?q=${encodeURIComponent(place)}&z=16&output=embed`;
+    src = `https://maps.google.com/maps?q=${encodeURIComponent(place)}&z=16&hl=es&output=embed`;
     destination = place;
   }
   const directions = `https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(destination)}`;
