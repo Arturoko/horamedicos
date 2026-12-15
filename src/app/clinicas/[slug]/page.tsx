@@ -4,6 +4,7 @@ import { notFound } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { PROFESSIONAL_SELECT, type Clinic, type Professional } from "@/lib/types";
 import { ProfessionalCard } from "@/components/professional-card";
+import { ClinicMap } from "@/components/clinic-map";
 
 export default function ClinicaPage({ params }: PageProps<"/clinicas/[slug]">) {
   return (
@@ -23,7 +24,7 @@ async function ClinicDetail({ params }: { params: Promise<{ slug: string }> }) {
   const supabase = await createClient();
   const { data: clinic } = await supabase
     .from("clinics")
-    .select("id, name, slug, address, commune, phone, description, active")
+    .select("id, name, slug, address, commune, city, latitude, longitude, phone, description, active")
     .eq("slug", slug)
     .eq("active", true)
     .maybeSingle<Clinic>();
@@ -52,6 +53,14 @@ async function ClinicDetail({ params }: { params: Promise<{ slug: string }> }) {
         {clinic.phone && ` · ${clinic.phone}`}
       </p>
       {clinic.description && <p className="mt-2 max-w-2xl text-slate-600">{clinic.description}</p>}
+      <ClinicMap
+        name={clinic.name}
+        address={clinic.address}
+        commune={clinic.commune}
+        city={clinic.city}
+        latitude={clinic.latitude}
+        longitude={clinic.longitude}
+      />
 
       {groups.length === 0 ? (
         <p className="mt-8 text-slate-500">Esta clínica aún no publica especialistas.</p>
