@@ -138,6 +138,17 @@ body {
       select-none;
   }
 
+  /* Nota con estrellas (de derecha a izquierda en el DOM) ------------------ */
+  .star-input label:hover,
+  .star-input label:hover ~ label,
+  .star-input label:has(input:checked),
+  .star-input label:has(input:checked) ~ label {
+    @apply text-amber-500;
+  }
+  .star-input label:has(input:focus-visible) {
+    @apply rounded outline-2 outline-offset-2 outline-teal-500;
+  }
+
   .eyebrow {
     @apply text-xs font-semibold tracking-[0.14em] text-teal-700 uppercase;
   }

@@ -163,6 +163,8 @@ export async function updateProfessional(fd: FormData) {
       specialty_id: specialtyId ?? undefined,
       email: mail || null,
       bio: str(fd, "bio") || null,
+      education: str(fd, "education").slice(0, 2000) || null,
+      experience: str(fd, "experience").slice(0, 4000) || null,
       active: str(fd, "active") === "on",
     })
     .eq("id", str(fd, "professional_id"));
@@ -171,12 +173,38 @@ export async function updateProfessional(fd: FormData) {
 
 // Agenda (médico o clínica) ----------------------------------------------------------
 
-export async function updateMyBio(fd: FormData) {
+export async function updateMyProfile(fd: FormData) {
   const id = str(fd, "professional_id");
   const path = `/panel/agenda/${id}`;
   const supabase = await createClient();
-  const { error } = await supabase.from("professionals").update({ bio: str(fd, "bio") || null }).eq("id", id);
-  back(path, error ? "error" : "ok", error ? "No se pudo guardar." : "Presentación guardada.");
+  const { error } = await supabase
+    .from("professionals")
+    .update({
+      bio: str(fd, "bio").slice(0, 1000) || null,
+      education: str(fd, "education").slice(0, 2000) || null,
+      experience: str(fd, "experience").slice(0, 4000) || null,
+    })
+    .eq("id", id);
+  revalidatePath(`/profesionales/${id}`);
+  back(path, error ? "error" : "ok", error ? "No se pudo guardar." : "Perfil guardado. Ya se ve en tu página pública.");
+}
+
+export async function setReviewHidden(fd: FormData) {
+  const clinicId = str(fd, "clinic_id");
+  const path = `/panel/clinica/${clinicId}`;
+  const hidden = str(fd, "hidden") === "true";
+  const supabase = await createClient();
+  const { error } = await supabase.rpc("set_review_hidden", {
+    p_review_id: str(fd, "review_id"),
+    p_hidden: hidden,
+  });
+  const pro = str(fd, "professional_id");
+  if (pro) revalidatePath(`/profesionales/${pro}`);
+  back(
+    path,
+    error ? "error" : "ok",
+    error ? "No se pudo cambiar la opinión." : hidden ? "Opinión oculta al público." : "Opinión visible otra vez.",
+  );
 }
 
 export async function createSlots(fd: FormData) {

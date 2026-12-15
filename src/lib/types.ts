@@ -18,6 +18,8 @@ export type Professional = {
   id: string;
   full_name: string;
   bio: string | null;
+  education?: string | null;
+  experience?: string | null;
   specialty: Pick<Specialty, "name"> | null;
   clinic: (Pick<Clinic, "name" | "slug"> & Partial<Pick<Clinic, "address" | "commune">>) | null;
 };

@@ -2,12 +2,13 @@ import { Suspense } from "react";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
-import { dayKey, formatDateTime, formatTime } from "@/lib/format";
+import { dayKey, formatDate, formatDateTime, formatTime } from "@/lib/format";
 import { groupByDay, isDayKey, todayKey, weekStart } from "@/lib/calendar";
 import { PROFESSIONAL_SELECT, type Professional } from "@/lib/types";
+import { WeekGrid, WeekNav } from "@/components/week-calendar";
+import { Stars, ratingSummary, type PublicReview } from "@/components/reviews";
 
 type BoardSlot = { id: string; starts_at: string; ends_at: string; available: boolean };
-import { WeekGrid, WeekNav } from "@/components/week-calendar";
 
 export default function ProfesionalPage({ params, searchParams }: PageProps<"/profesionales/[id]">) {
   return (
@@ -34,12 +35,17 @@ async function ProfessionalSlots({
 
   const { data: pro } = await supabase
     .from("professionals")
-    .select(PROFESSIONAL_SELECT)
+    .select(`${PROFESSIONAL_SELECT}, education, experience`)
     .eq("id", id)
     .maybeSingle<Professional>();
   if (!pro) notFound();
 
-  const { data } = await supabase.rpc("slot_board", { p_professional_id: id });
+  const [{ data }, { data: reviewData }] = await Promise.all([
+    supabase.rpc("slot_board", { p_professional_id: id }),
+    supabase.rpc("professional_reviews", { p_professional_id: id }),
+  ]);
+  const reviews = (reviewData ?? []) as PublicReview[];
+  const summary = ratingSummary(reviews);
   const board = (data ?? []) as BoardSlot[];
   const slots = board.filter((s) => s.available);
 
@@ -75,19 +81,56 @@ async function ProfessionalSlots({
 
   return (
     <>
-      <h1 className="page-title mt-3">{pro.full_name}</h1>
-      <p className="text-teal-700">
-        {pro.specialty?.name}
-        {pro.clinic && (
-          <>
-            {" · "}
-            <Link href={`/clinicas/${pro.clinic.slug}`} className="hover:underline">
-              {pro.clinic.name}
-            </Link>
-          </>
-        )}
-      </p>
-      {pro.bio && <p className="mt-2 max-w-2xl text-slate-600">{pro.bio}</p>}
+      <section className="card mt-3 p-5 sm:p-6">
+        <div className="flex flex-wrap items-start justify-between gap-4">
+          <div>
+            <h1 className="page-title">{pro.full_name}</h1>
+            <p className="mt-1 text-teal-700">
+              {pro.specialty?.name}
+              {pro.clinic && (
+                <>
+                  {" · "}
+                  <Link href={`/clinicas/${pro.clinic.slug}`} className="hover:underline">
+                    {pro.clinic.name}
+                  </Link>
+                </>
+              )}
+            </p>
+          </div>
+          {summary ? (
+            <a href="#opiniones" className="rounded-xl bg-amber-50 px-3 py-2 text-right transition-colors hover:bg-amber-100">
+              <span className="flex items-center gap-2">
+                <span className="text-xl font-bold text-slate-900 tabular-nums">{summary.avg.toFixed(1)}</span>
+                <Stars value={summary.avg} />
+              </span>
+              <span className="block text-xs text-slate-600">
+                {summary.count} {summary.count === 1 ? "opinión" : "opiniones"}
+              </span>
+            </a>
+          ) : (
+            <span className="text-sm text-slate-500">Aún sin opiniones</span>
+          )}
+        </div>
+        {pro.bio && <p className="mt-4 max-w-3xl whitespace-pre-line text-slate-700">{pro.bio}</p>}
+        <dl className="mt-5 grid gap-5 border-t border-slate-100 pt-5 sm:grid-cols-3">
+          <div>
+            <dt className="eyebrow">Especialidad</dt>
+            <dd className="mt-1.5 text-sm text-slate-700">{pro.specialty?.name ?? "Sin especificar"}</dd>
+          </div>
+          <div>
+            <dt className="eyebrow">Formación</dt>
+            <dd className="mt-1.5 text-sm whitespace-pre-line text-slate-700">
+              {pro.education || <span className="text-slate-400">El médico aún no la agrega.</span>}
+            </dd>
+          </div>
+          <div>
+            <dt className="eyebrow">Experiencia</dt>
+            <dd className="mt-1.5 text-sm whitespace-pre-line text-slate-700">
+              {pro.experience || <span className="text-slate-400">El médico aún no la agrega.</span>}
+            </dd>
+          </div>
+        </dl>
+      </section>
 
       <h2 className="mt-8 text-lg font-semibold">Horas disponibles</h2>
       {board.length === 0 ? (
@@ -120,6 +163,27 @@ async function ProfessionalSlots({
           </p>
         </div>
       )}
+
+      <section id="opiniones" className="mt-10 scroll-mt-24">
+        <h2 className="text-lg font-semibold">Opiniones de pacientes</h2>
+        <p className="text-sm text-slate-500">Solo pueden opinar pacientes que tuvieron hora con este médico.</p>
+        {reviews.length === 0 ? (
+          <p className="mt-3 text-slate-500">Todavía no hay opiniones.</p>
+        ) : (
+          <ul className="mt-4 grid gap-3 sm:grid-cols-2">
+            {reviews.map((r) => (
+              <li key={r.id} className="card p-4">
+                <div className="flex items-center justify-between gap-2">
+                  <Stars value={r.rating} />
+                  <span className="text-xs text-slate-500">{formatDate(r.created_at)}</span>
+                </div>
+                {r.comment && <p className="mt-2 text-sm whitespace-pre-line text-slate-700">{r.comment}</p>}
+                <p className="mt-2 text-xs font-medium text-slate-500">{r.author}</p>
+              </li>
+            ))}
+          </ul>
+        )}
+      </section>
     </>
   );
 }

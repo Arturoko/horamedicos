@@ -6,6 +6,8 @@ import { getRoles } from "@/lib/roles";
 import { createClient } from "@/lib/supabase/server";
 import type { Clinic, Specialty } from "@/lib/types";
 import { Button, Card, Field, inputClass } from "@/components/ui";
+import { Stars } from "@/components/reviews";
+import { formatDate } from "@/lib/format";
 import { Flash, NoAccess, SectionTitle, dangerLink, smallButton } from "@/components/panel";
 import {
   addClinicAdmin,
@@ -13,6 +15,7 @@ import {
   deleteProfessional,
   removeClinicAdmin,
   setClinicActive,
+  setReviewHidden,
   updateClinic,
   updateProfessional,
 } from "../../actions";
@@ -38,10 +41,21 @@ type Pro = {
   full_name: string;
   email: string | null;
   bio: string | null;
+  education: string | null;
+  experience: string | null;
   active: boolean;
   user_id: string | null;
   specialty_id: string;
   specialty: { name: string } | null;
+};
+
+type ClinicReview = {
+  id: string;
+  professional_id: string;
+  rating: number;
+  comment: string | null;
+  hidden: boolean;
+  created_at: string;
 };
 
 function SpecialtyPicker({ specialties, value }: { specialties: Specialty[]; value?: string }) {
@@ -80,7 +94,7 @@ async function ClinicPanel({ params }: { params: Promise<{ id: string }> }) {
     supabase.from("clinic_members").select("id, email, user_id").eq("clinic_id", id).order("email"),
     supabase
       .from("professionals")
-      .select("id, full_name, email, bio, active, user_id, specialty_id, specialty:specialties(name)")
+      .select("id, full_name, email, bio, education, experience, active, user_id, specialty_id, specialty:specialties(name)")
       .eq("clinic_id", id)
       .order("full_name")
       .returns<Pro[]>(),
@@ -88,6 +102,17 @@ async function ClinicPanel({ params }: { params: Promise<{ id: string }> }) {
   ]);
   if (!clinic) notFound();
   const specs = specialties ?? [];
+  const proIds = (pros ?? []).map((p) => p.id);
+  const proName = new Map((pros ?? []).map((p) => [p.id, p.full_name]));
+  const { data: reviews } = proIds.length
+    ? await supabase
+        .from("reviews")
+        .select("id, professional_id, rating, comment, hidden, created_at")
+        .in("professional_id", proIds)
+        .order("created_at", { ascending: false })
+        .limit(50)
+        .returns<ClinicReview[]>()
+    : { data: [] as ClinicReview[] };
 
   return (
     <>
@@ -147,7 +172,13 @@ async function ClinicPanel({ params }: { params: Promise<{ id: string }> }) {
                   </Field>
                   <SpecialtyPicker specialties={specs} value={p.specialty_id} />
                   <Field label="Presentación">
-                    <textarea name="bio" defaultValue={p.bio ?? ""} rows={2} className={inputClass} />
+                    <textarea name="bio" defaultValue={p.bio ?? ""} rows={2} maxLength={1000} className={inputClass} />
+                  </Field>
+                  <Field label="Formación (dónde estudió)">
+                    <textarea name="education" defaultValue={p.education ?? ""} rows={2} maxLength={2000} className={inputClass} />
+                  </Field>
+                  <Field label="Experiencia">
+                    <textarea name="experience" defaultValue={p.experience ?? ""} rows={3} maxLength={4000} className={inputClass} />
                   </Field>
                   <label className="flex items-center gap-2 text-sm text-slate-700">
                     <input type="checkbox" name="active" defaultChecked={p.active} /> Visible para pacientes
@@ -165,6 +196,36 @@ async function ClinicPanel({ params }: { params: Promise<{ id: string }> }) {
                   </span>
                 </form>
               </details>
+            </li>
+          ))}
+        </ul>
+      </Card>
+
+      <Card>
+        <SectionTitle>Opiniones de pacientes ({reviews?.length ?? 0})</SectionTitle>
+        <p className="mt-1 text-sm text-slate-500">
+          Solo opinan pacientes que tuvieron hora. Si un comentario es ofensivo, ocúltalo y deja de verse en la página
+          del médico.
+        </p>
+        {!reviews?.length && <p className="mt-2 text-sm text-slate-500">Aún no hay opiniones.</p>}
+        <ul className="mt-3 divide-y divide-slate-100">
+          {reviews?.map((r) => (
+            <li key={r.id} className={`flex flex-wrap items-start justify-between gap-3 py-3 ${r.hidden ? "opacity-60" : ""}`}>
+              <div className="min-w-0 flex-1">
+                <p className="text-sm">
+                  <Stars value={r.rating} /> <span className="font-semibold">{proName.get(r.professional_id)}</span>
+                  <span className="text-slate-500"> · {formatDate(r.created_at)}</span>
+                  {r.hidden && <span className="ml-2 text-xs font-medium text-red-700">Oculta</span>}
+                </p>
+                {r.comment && <p className="mt-1 text-sm whitespace-pre-line text-slate-700">{r.comment}</p>}
+              </div>
+              <form action={setReviewHidden}>
+                <input type="hidden" name="clinic_id" value={clinic.id} />
+                <input type="hidden" name="review_id" value={r.id} />
+                <input type="hidden" name="professional_id" value={r.professional_id} />
+                <input type="hidden" name="hidden" value={String(!r.hidden)} />
+                <button className={r.hidden ? smallButton : dangerLink}>{r.hidden ? "Mostrar" : "Ocultar"}</button>
+              </form>
             </li>
           ))}
         </ul>

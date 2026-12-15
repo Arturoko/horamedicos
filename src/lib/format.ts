@@ -25,3 +25,10 @@ export function formatDateTime(iso: string) {
 export function dayKey(iso: string) {
   return new Intl.DateTimeFormat("en-CA", { timeZone: TZ }).format(new Date(iso));
 }
+
+/** Fecha corta con año, ej: "12 de diciembre de 2026". */
+export function formatDate(iso: string) {
+  return new Intl.DateTimeFormat("es-CL", { timeZone: TZ, day: "numeric", month: "long", year: "numeric" }).format(
+    new Date(iso),
+  );
+}

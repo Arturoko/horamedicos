@@ -18,7 +18,7 @@ import {
   setSlotBlocked,
   staffBook,
   staffCancel,
-  updateMyBio,
+  updateMyProfile,
 } from "../../actions";
 import { PREVISIONES } from "@/lib/prevision";
 
@@ -96,12 +96,14 @@ async function Agenda({
   const supabase = await createClient();
   const { data: pro } = await supabase
     .from("professionals")
-    .select("id, full_name, bio, clinic_id, specialty:specialties(name), clinic:clinics(name, address, commune)")
+    .select("id, full_name, bio, education, experience, clinic_id, specialty:specialties(name), clinic:clinics(name, address, commune)")
     .eq("id", id)
     .maybeSingle<{
       id: string;
       full_name: string;
       bio: string | null;
+      education: string | null;
+      experience: string | null;
       clinic_id: string;
       specialty: { name: string } | null;
       clinic: { name: string; address: string | null; commune: string | null } | null;
@@ -516,17 +518,49 @@ async function Agenda({
       </Card>
 
       <Card>
-        <SectionTitle>Presentación</SectionTitle>
-        <form action={updateMyBio} className="mt-3 space-y-3">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <SectionTitle>Tu perfil público</SectionTitle>
+          <Link href={`/profesionales/${id}`} className="text-sm font-medium text-teal-700 hover:underline">
+            Ver cómo lo ven los pacientes
+          </Link>
+        </div>
+        <p className="mt-1 text-sm text-slate-500">
+          Esto aparece cuando un paciente elige tu nombre para tomar hora. Tu especialidad y clínica las define la clínica.
+        </p>
+        <form action={updateMyProfile} className="mt-3 space-y-3">
           <input type="hidden" name="professional_id" value={id} />
-          <textarea
-            name="bio"
-            defaultValue={pro.bio ?? ""}
-            rows={3}
-            className={inputClass}
-            placeholder="Cuéntale a tus pacientes sobre tu experiencia."
-          />
-          <button className={smallButton}>Guardar presentación</button>
+          <Field label="Presentación breve">
+            <textarea
+              name="bio"
+              defaultValue={pro.bio ?? ""}
+              rows={2}
+              maxLength={1000}
+              className={inputClass}
+              placeholder="Ej: Pediatra con enfoque en lactantes y desarrollo infantil."
+            />
+          </Field>
+          <Field label="Formación (dónde estudiaste)">
+            <textarea
+              name="education"
+              defaultValue={pro.education ?? ""}
+              rows={3}
+              maxLength={2000}
+              className={inputClass}
+              placeholder={"Ej: Médico Cirujano, Universidad de Chile (2010)\nEspecialidad en Pediatría, PUC (2014)"}
+            />
+          </Field>
+          <Field label="Experiencia">
+            <textarea
+              name="experience"
+              defaultValue={pro.experience ?? ""}
+              rows={4}
+              maxLength={4000}
+              className={inputClass}
+              placeholder="Cuéntales a tus pacientes dónde has trabajado, en qué te especializas y cómo atiendes."
+            />
+          </Field>
+          <p className="text-xs text-slate-500">Escribe en líneas separadas para que se lea como lista.</p>
+          <button className={smallButton}>Guardar perfil</button>
         </form>
       </Card>
     </>
