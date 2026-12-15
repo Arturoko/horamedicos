@@ -20,13 +20,14 @@ export type Professional = {
   bio: string | null;
   education?: string | null;
   experience?: string | null;
+  photo_path?: string | null;
   specialty: Pick<Specialty, "name"> | null;
   clinic: (Pick<Clinic, "name" | "slug"> & Partial<Pick<Clinic, "address" | "commune">>) | null;
 };
 
 /** Columnas para leer un profesional con su especialidad y clínica. */
 export const PROFESSIONAL_SELECT =
-  "id, full_name, bio, specialty:specialties(name), clinic:clinics(name, slug)";
+  "id, full_name, bio, photo_path, specialty:specialties(name), clinic:clinics(name, slug)";
 
 export type Slot = {
   id: string;

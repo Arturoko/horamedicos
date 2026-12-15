@@ -1,24 +1,17 @@
 import Link from "next/link";
 import type { Professional } from "@/lib/types";
-
-/** Iniciales para el avatar (sin el "Dr." o "Dra." del comienzo). */
-function initials(name: string) {
-  return name
-    .replace(/^(dra?\.?|dr\.?)\s+/i, "")
-    .split(/\s+/)
-    .filter(Boolean)
-    .slice(0, 2)
-    .map((w) => w[0]?.toUpperCase())
-    .join("");
-}
+import { DoctorAvatar } from "@/components/avatar";
 
 export function ProfessionalCard({ p, showClinic = true }: { p: Professional; showClinic?: boolean }) {
   return (
     <li className="group card card-hover flex flex-col p-5">
       <div className="flex items-start gap-3.5">
-        <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-gradient-to-br from-teal-400 to-teal-700 text-base font-bold text-white shadow-md shadow-teal-700/20 transition-transform duration-300 group-hover:scale-105 group-hover:rotate-3">
-          {initials(p.full_name)}
-        </span>
+        <DoctorAvatar
+          name={p.full_name}
+          photoPath={p.photo_path}
+          size={56}
+          className="transition-transform duration-300 group-hover:scale-105 group-hover:rotate-3"
+        />
         <div className="min-w-0">
           <p className="inline-flex rounded-full bg-teal-50 px-2 py-0.5 text-xs font-semibold text-teal-700 ring-1 ring-teal-100">
             {p.specialty?.name ?? "Especialista"}

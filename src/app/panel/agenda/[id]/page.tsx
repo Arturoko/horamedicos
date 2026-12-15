@@ -21,6 +21,9 @@ import {
   updateMyProfile,
 } from "../../actions";
 import { PREVISIONES } from "@/lib/prevision";
+import { PhotoUploader } from "@/components/photo-uploader";
+import { photoUrl } from "@/lib/photo";
+import { removeProfessionalPhoto, uploadProfessionalPhoto } from "../../photo-actions";
 
 export const metadata = { title: "Agenda · Panel · HoraMédicos" };
 
@@ -96,7 +99,7 @@ async function Agenda({
   const supabase = await createClient();
   const { data: pro } = await supabase
     .from("professionals")
-    .select("id, full_name, bio, education, experience, clinic_id, specialty:specialties(name), clinic:clinics(name, address, commune)")
+    .select("id, full_name, bio, education, experience, photo_path, clinic_id, specialty:specialties(name), clinic:clinics(name, address, commune)")
     .eq("id", id)
     .maybeSingle<{
       id: string;
@@ -104,6 +107,7 @@ async function Agenda({
       bio: string | null;
       education: string | null;
       experience: string | null;
+      photo_path: string | null;
       clinic_id: string;
       specialty: { name: string } | null;
       clinic: { name: string; address: string | null; commune: string | null } | null;
@@ -527,7 +531,15 @@ async function Agenda({
         <p className="mt-1 text-sm text-slate-500">
           Esto aparece cuando un paciente elige tu nombre para tomar hora. Tu especialidad y clínica las define la clínica.
         </p>
-        <form action={updateMyProfile} className="mt-3 space-y-3">
+        <div className="mt-4">
+          <PhotoUploader
+            professionalId={id}
+            currentUrl={photoUrl(pro.photo_path)}
+            upload={uploadProfessionalPhoto}
+            remove={removeProfessionalPhoto}
+          />
+        </div>
+        <form action={updateMyProfile} className="mt-5 space-y-3">
           <input type="hidden" name="professional_id" value={id} />
           <Field label="Presentación breve">
             <textarea
