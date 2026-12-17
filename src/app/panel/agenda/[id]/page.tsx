@@ -129,18 +129,27 @@ async function Agenda({
   const { data: rawSlots } = await supabase
     .from("slots")
     .select(
-      "id, starts_at, ends_at, blocked, block_reason, appointments(id, status, prevision, notes, manual_name, manual_phone, manual_rut, patient:profiles(full_name, phone, rut))",
+      "id, starts_at, ends_at, blocked, appointments(id, status, prevision, notes, manual_name, manual_phone, manual_rut, patient:profiles(full_name, phone, rut))",
     )
     .eq("professional_id", id)
     .gte("starts_at", from)
     .lt("starts_at", until)
     .order("starts_at")
-    .returns<SlotRow[]>();
+    .returns<Omit<SlotRow, "block_reason">[]>();
+  // El motivo de un bloqueo no es público: lo entrega una función solo a quien gestiona al médico.
+  const { data: reasons } = await supabase
+    .rpc("slot_block_reasons", { p_professional_id: id, p_from: from, p_until: until });
+  const reasonRows = (reasons ?? []) as { id: string; block_reason: string | null }[];
+  const reasonById = new Map(reasonRows.map((r) => [r.id, r.block_reason]));
+  const slotsWithReasons: SlotRow[] = (rawSlots ?? []).map((s) => ({
+    ...s,
+    block_reason: reasonById.get(s.id) ?? null,
+  }));
 
   const { data: token } = await supabase.rpc("calendar_token", { p_professional_id: id });
   const feed = typeof token === "string" ? feedLinks(siteUrl(), token) : null;
 
-  const slots = (rawSlots ?? []).filter((s) => weekStart(dayKey(s.starts_at)) === start);
+  const slots = slotsWithReasons.filter((s) => weekStart(dayKey(s.starts_at)) === start);
   const days = groupByDay(slots);
   const confirmed = (s: SlotRow) => s.appointments.find((a) => a.status === "confirmed");
   const booked = slots.filter(confirmed).length;

@@ -44,7 +44,7 @@ type Pro = {
   education: string | null;
   experience: string | null;
   active: boolean;
-  user_id: string | null;
+  has_account: boolean;
   specialty_id: string;
   specialty: { name: string } | null;
 };
@@ -85,7 +85,7 @@ async function ClinicPanel({ params }: { params: Promise<{ id: string }> }) {
   if (!roles.platform_admin && !roles.clinics.some((c) => c.id === id)) return <NoAccess />;
 
   const supabase = await createClient();
-  const [{ data: clinic }, { data: members }, { data: pros }, { data: specialties }] = await Promise.all([
+  const [{ data: clinic }, { data: members }, { data: rawPros }, { data: specialties }, { data: accounts }] = await Promise.all([
     supabase
       .from("clinics")
       .select("id, name, slug, address, commune, city, latitude, longitude, phone, description, active")
@@ -94,12 +94,22 @@ async function ClinicPanel({ params }: { params: Promise<{ id: string }> }) {
     supabase.from("clinic_members").select("id, email, user_id").eq("clinic_id", id).order("email"),
     supabase
       .from("professionals")
-      .select("id, full_name, email, bio, education, experience, active, user_id, specialty_id, specialty:specialties(name)")
+      .select("id, full_name, bio, education, experience, active, specialty_id, specialty:specialties(name)")
       .eq("clinic_id", id)
       .order("full_name")
-      .returns<Pro[]>(),
+      .returns<Omit<Pro, "email" | "has_account">[]>(),
     supabase.from("specialties").select("id, name").order("name").returns<Specialty[]>(),
+    // El correo y la cuenta de cada médico no son públicos: los entrega una función solo a su clínica.
+    supabase
+      .rpc("clinic_professional_accounts", { p_clinic_id: id }),
   ]);
+  const accountRows = (accounts ?? []) as { id: string; email: string | null; has_account: boolean }[];
+  const accountById = new Map(accountRows.map((a) => [a.id, a]));
+  const pros: Pro[] = (rawPros ?? []).map((p) => ({
+    ...p,
+    email: accountById.get(p.id)?.email ?? null,
+    has_account: accountById.get(p.id)?.has_account ?? false,
+  }));
   if (!clinic) notFound();
   const specs = specialties ?? [];
   const proIds = (pros ?? []).map((p) => p.id);
@@ -152,7 +162,7 @@ async function ClinicPanel({ params }: { params: Promise<{ id: string }> }) {
                   </p>
                   <p className="text-sm text-slate-500">
                     {p.specialty?.name} ·{" "}
-                    {p.email ? `${p.email}${p.user_id ? " · con cuenta" : " · aún no ingresa"}` : "sin correo"}
+                    {p.email ? `${p.email}${p.has_account ? " · con cuenta" : " · aún no ingresa"}` : "sin correo"}
                   </p>
                 </div>
                 <Link href={`/panel/agenda/${p.id}`} className={smallButton}>

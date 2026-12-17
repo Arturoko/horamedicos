@@ -146,7 +146,7 @@ export async function addProfessional(fd: FormData) {
     full_name: fullName,
     specialty_id: specialtyId,
     email: mail || null,
-    bio: str(fd, "bio") || null,
+    bio: str(fd, "bio").slice(0, 1000) || null,
   });
   back(path, error ? "error" : "ok", error ? "No se pudo agregar (¿correo repetido?)." : `${fullName} agregado.`);
 }
@@ -164,7 +164,7 @@ export async function updateProfessional(fd: FormData) {
       full_name: str(fd, "full_name"),
       specialty_id: specialtyId ?? undefined,
       email: mail || null,
-      bio: str(fd, "bio") || null,
+      bio: str(fd, "bio").slice(0, 1000) || null,
       education: str(fd, "education").slice(0, 2000) || null,
       experience: str(fd, "experience").slice(0, 4000) || null,
       active: str(fd, "active") === "on",
