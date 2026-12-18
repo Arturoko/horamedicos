@@ -9,6 +9,9 @@ import { Button, Card, Field, inputClass } from "@/components/ui";
 import { Stars } from "@/components/reviews";
 import { formatDate } from "@/lib/format";
 import { Flash, NoAccess, SectionTitle, dangerLink, smallButton } from "@/components/panel";
+import { ImageUploader } from "@/components/image-uploader";
+import { clinicImageUrl } from "@/lib/photo";
+import { removeClinicCover, removeClinicLogo, uploadClinicCover, uploadClinicLogo } from "../../clinic-image-actions";
 import {
   addClinicAdmin,
   addProfessional,
@@ -88,7 +91,7 @@ async function ClinicPanel({ params }: { params: Promise<{ id: string }> }) {
   const [{ data: clinic }, { data: members }, { data: rawPros }, { data: specialties }, { data: accounts }] = await Promise.all([
     supabase
       .from("clinics")
-      .select("id, name, slug, address, commune, city, latitude, longitude, phone, description, active")
+      .select("id, name, slug, address, commune, city, latitude, longitude, phone, description, active, logo_path, cover_path")
       .eq("id", id)
       .maybeSingle<Clinic>(),
     supabase.from("clinic_members").select("id, email, user_id").eq("clinic_id", id).order("email"),
@@ -212,9 +215,76 @@ async function ClinicPanel({ params }: { params: Promise<{ id: string }> }) {
       </Card>
 
       <Card>
+        <SectionTitle>Apariencia de la página</SectionTitle>
+        <p className="mt-1 text-sm text-slate-500">
+          Sube el logo y una foto de la clínica para personalizar su página. Es la página a la que llega quien escanea el
+          código QR. Los colores y la letra siguen siendo los de HoraMédicos.
+        </p>
+        <div className="mt-5 grid gap-6 lg:grid-cols-2">
+          <div>
+            <p className="text-sm font-medium text-slate-700">Logo</p>
+            <div className="mt-2">
+              <ImageUploader
+                fields={{ clinic_id: clinic.id }}
+                currentUrl={clinicImageUrl(clinic.logo_path)}
+                upload={uploadClinicLogo}
+                remove={removeClinicLogo}
+                mode="fit"
+                outWidth={600}
+                previewClass="h-24 w-24 rounded-2xl bg-white"
+                previewFit="contain"
+                texts={{
+                  pick: "Subir logo",
+                  change: "Cambiar logo",
+                  remove: "Quitar logo",
+                  empty: "Sin logo",
+                  hint: "PNG con fondo transparente se ve mejor. También sirve JPG o WebP.",
+                  cropTitle: "",
+                  save: "Guardar logo",
+                  alt: "Logo de la clínica",
+                }}
+              />
+            </div>
+          </div>
+          <div>
+            <p className="text-sm font-medium text-slate-700">Foto de portada</p>
+            <div className="mt-2">
+              <ImageUploader
+                fields={{ clinic_id: clinic.id }}
+                currentUrl={clinicImageUrl(clinic.cover_path)}
+                upload={uploadClinicCover}
+                remove={removeClinicCover}
+                aspect={3}
+                viewWidth={330}
+                outWidth={1800}
+                previewClass="h-24 w-72 max-w-full rounded-2xl"
+                texts={{
+                  pick: "Subir foto",
+                  change: "Cambiar foto",
+                  remove: "Quitar foto",
+                  empty: "Sin foto de portada",
+                  hint: "Una foto horizontal de la fachada o la recepción. Después de elegirla, podrás encuadrarla.",
+                  cropTitle: "Encuadra la portada",
+                  save: "Guardar portada",
+                  alt: "Foto de portada de la clínica",
+                }}
+              />
+            </div>
+          </div>
+        </div>
+        {clinic.active && (
+          <p className="mt-4 text-sm">
+            <Link href={`/clinicas/${clinic.slug}`} className="font-medium text-teal-700 hover:underline">
+              Ver cómo queda la página →
+            </Link>
+          </p>
+        )}
+      </Card>
+
+      <Card>
         <SectionTitle>Código QR del directorio</SectionTitle>
         <p className="mt-1 text-sm text-slate-500">
-          Quien lo escanee llega directo a la lista de médicos de {clinic.name}. Puedes imprimirlo en recepción, en la
+          Quien lo escanee llega directo a la página de {clinic.name}, con su logo, su portada y sus médicos. Puedes imprimirlo en recepción, en la
           puerta o en folletos.
         </p>
         <div className="mt-4 flex flex-wrap items-center gap-5">

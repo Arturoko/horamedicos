@@ -10,6 +10,8 @@ export type Clinic = {
   city?: string | null;
   latitude?: number | null;
   longitude?: number | null;
+  logo_path?: string | null;
+  cover_path?: string | null;
 };
 
 export type Specialty = { id: string; name: string };

@@ -6,6 +6,7 @@ import { loadClinicPoints, sameCity } from "@/lib/clinic-search";
 import { clinicCity } from "@/lib/geo";
 import { NearbyClinics } from "@/components/nearby-clinics";
 import { inputClass } from "@/components/ui";
+import { clinicImageUrl } from "@/lib/photo";
 
 export const metadata = { title: "Clínicas · HoraMédicos" };
 
@@ -33,7 +34,7 @@ async function ClinicList({
   const [{ data, error }, { points, cities }] = await Promise.all([
     supabase
       .from("clinics")
-      .select("id, name, slug, address, commune, city, phone, description, active, professionals(count)")
+      .select("id, name, slug, address, commune, city, phone, description, active, logo_path, professionals(count)")
       .eq("active", true)
       .order("name")
       .returns<(Clinic & { professionals: { count: number }[] })[]>(),
@@ -70,9 +71,16 @@ async function ClinicList({
       {list.map((c) => (
         <li key={c.id} className="group card card-hover flex flex-col p-6">
           <div className="flex items-center gap-3">
-            <span className="flex h-11 w-11 items-center justify-center rounded-xl bg-teal-50 text-teal-700 ring-1 ring-teal-100 transition-all duration-300 group-hover:bg-teal-600 group-hover:text-white">
-              <svg viewBox="0 0 24 24" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden><path d="M3 21h18M5 21V7l7-4 7 4v14M9 21v-6h6v6M10 10h4M12 8v4" /></svg>
-            </span>
+            {clinicImageUrl(c.logo_path) ? (
+              <span className="flex h-11 w-11 shrink-0 items-center justify-center overflow-hidden rounded-xl bg-white ring-1 ring-slate-200">
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img src={clinicImageUrl(c.logo_path)!} alt="" className="h-full w-full object-contain p-1" />
+              </span>
+            ) : (
+              <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-teal-50 text-teal-700 ring-1 ring-teal-100 transition-all duration-300 group-hover:bg-teal-600 group-hover:text-white">
+                <svg viewBox="0 0 24 24" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden><path d="M3 21h18M5 21V7l7-4 7 4v14M9 21v-6h6v6M10 10h4M12 8v4" /></svg>
+              </span>
+            )}
             <h2 className="text-lg font-semibold">{c.name}</h2>
           </div>
           <p className="mt-2 text-sm text-slate-500">
