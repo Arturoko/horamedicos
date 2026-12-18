@@ -34,10 +34,10 @@ async function ClinicList({
   const [{ data, error }, { points, cities }] = await Promise.all([
     supabase
       .from("clinics")
-      .select("id, name, slug, address, commune, city, phone, description, active, logo_path, professionals(count)")
+      .select("id, name, slug, address, commune, city, phone, description, active, logo_path, professionals(id)")
       .eq("active", true)
       .order("name")
-      .returns<(Clinic & { professionals: { count: number }[] })[]>(),
+      .returns<(Clinic & { professionals: { id: string }[] })[]>(),
     loadClinicPoints(),
   ]);
 
@@ -91,7 +91,7 @@ async function ClinicList({
             href={`/clinicas/${c.slug}`}
             className="btn btn-primary mt-5 self-start"
           >
-            Ver especialistas ({c.professionals[0]?.count ?? 0})
+            Ver especialistas ({c.professionals.length})
           </Link>
         </li>
       ))}

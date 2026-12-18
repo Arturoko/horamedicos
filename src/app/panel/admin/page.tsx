@@ -38,7 +38,7 @@ type Row = {
   commune: string | null;
   active: boolean;
   clinic_members: { email: string; user_id: string | null }[];
-  professionals: { count: number }[];
+  professionals: { id: string }[];
 };
 
 async function Admin() {
@@ -49,7 +49,7 @@ async function Admin() {
   const supabase = await createClient();
   const { data } = await supabase
     .from("clinics")
-    .select("id, name, slug, commune, active, clinic_members(email, user_id), professionals(count)")
+    .select("id, name, slug, commune, active, clinic_members(email, user_id), professionals(id)")
     .order("name")
     .returns<Row[]>();
 
@@ -96,7 +96,7 @@ async function Admin() {
                   {c.name} {!c.active && <span className="text-sm font-normal text-slate-500">(oculta)</span>}
                 </p>
                 <p className="text-sm text-slate-500">
-                  {c.commune ?? "Sin comuna"} · {c.professionals[0]?.count ?? 0} médicos ·{" "}
+                  {c.commune ?? "Sin comuna"} · {c.professionals.length} médicos ·{" "}
                   {c.clinic_members.length
                     ? c.clinic_members.map((m) => `${m.email}${m.user_id ? "" : " (pendiente)"}`).join(", ")
                     : "sin administrador"}
